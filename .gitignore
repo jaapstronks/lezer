@@ -1,0 +1,15 @@
+node_modules/
+.svelte-kit/
+build/
+.env
+.env.*
+!.env.example
+.DS_Store
+.scratch/
+*.log
+.data/
+test-results/
+playwright-report/
+# The maintainer's planning: a private repository, linked in (docs/README.md).
+docs/plans
+.dash-docs/

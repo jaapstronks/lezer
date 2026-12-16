@@ -1,0 +1,10 @@
+[Unit]
+Description=lezer dagelijks veiligstellen
+
+[Timer]
+OnCalendar=*-*-* 03:45:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

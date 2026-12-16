@@ -1,0 +1,28 @@
+#!/bin/sh
+# The CLI and `lezer mcp` on your own computer, against a server elsewhere.
+# docs/reference/agent-tools.md § Waar het draait.
+#
+#   ln -s "$PWD/deploy/mac/lezer" ~/bin/lezer        # once, from the repo root
+#   claude mcp add --scope user lezer -- ~/bin/lezer mcp
+#
+# The address and the agent token come from ~/.config/lezer/client, a piece of shell that sets
+# LEZER_URL and LEZER_TOKEN. It may ask a password manager, so no token has to be on disk:
+#
+#   LEZER_URL="${LEZER_URL:-https://lezer.example}"
+#   LEZER_TOKEN="${LEZER_TOKEN:-$(op read op://vault/lezer/LEZER_AGENT_TOKEN)}"
+set -eu
+self="$0"
+while [ -L "$self" ]; do
+  doel="$(readlink "$self")"
+  case "$doel" in /*) self="$doel" ;; *) self="$(dirname "$self")/$doel" ;; esac
+done
+repo="$(cd "$(dirname "$self")/../.." && pwd)"
+client="${XDG_CONFIG_HOME:-$HOME/.config}/lezer/client"
+# shellcheck disable=SC1090
+if [ -r "$client" ]; then . "$client"; fi
+if [ -z "${LEZER_URL:-}" ] || [ -z "${LEZER_TOKEN:-}" ]; then
+  echo "lezer: LEZER_URL en LEZER_TOKEN ontbreken; zet ze in $client (voorbeeld in $repo/deploy/mac/lezer)." >&2
+  exit 2
+fi
+export LEZER_URL LEZER_TOKEN
+exec node "$repo/src/cli.ts" "$@"

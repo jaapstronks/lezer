@@ -1,0 +1,61 @@
+# Verification only; this workflow never deploys and needs no secrets, so it is safe to run for a
+# pull request from a fork.
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  # For scripts/ci-omvang.ts: did a pull request already pass on this tree?
+  actions: read
+# A newer commit on a pull request replaces its run. Not on main: a push with only docs would
+# cancel the run of the code before it, and then not test that code itself.
+concurrency:
+  group: verify-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Docs only, or a tree that was already green on its pull request: no second e2e (LZ-81).
+      - id: omvang
+        run: node --experimental-strip-types scripts/ci-omvang.ts
+        env:
+          VORIGE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
+      # Formatting errors in Markdown are caught here; `npm run verify` includes the same check.
+      - if: steps.omvang.outputs.alles != 'true'
+        run: npm run format:check
+      - if: steps.omvang.outputs.alles == 'true'
+        run: npm run verify
+      # The reader in WebKit (LZ-5): CSP with foliate's blob: iframes, the boobytrap EPUB,
+      # marking, and the ui-action-layout gate. Runs against the build verify just made.
+      - if: steps.omvang.outputs.alles == 'true'
+        run: npx playwright install --with-deps webkit
+      - if: steps.omvang.outputs.alles == 'true'
+        run: npm run e2e
+      # A red e2e run keeps its traces (synthetic test books only), so a failure can be read
+      # instead of guessed at (LZ-12).
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces
+          path: test-results/
+          retention-days: 7
+      # The proof for the push after the merge: the name holds the tree that just passed.
+      - if: github.event_name == 'pull_request'
+        run: git rev-parse 'HEAD^{tree}' > verify-groen.txt
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.omvang.outputs.bewijs }}
+          path: verify-groen.txt
+          overwrite: true
+          retention-days: 14

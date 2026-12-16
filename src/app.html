@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f7f4ee" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icoon-180.png" />
+    <script src="/thema.js"></script>
+    %sveltekit.head%
+  </head>
+  <!-- Every link is a full page load (LZ-7): the service worker can then serve a stored copy
+       of the library or a book page without a connection, instead of a data request that fails. -->
+  <body data-sveltekit-reload>
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

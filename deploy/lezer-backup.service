@@ -1,0 +1,9 @@
+# Installed by deploy/install.sh; started by lezer-backup.timer.
+[Unit]
+Description=lezer: SQLite-snapshot en nieuwe boeken naar de back-upmachine
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/lezer/env
+ExecStart=%h/src/lezer/deploy/backup.sh
+UMask=0077

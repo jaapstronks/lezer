@@ -1,0 +1,14 @@
+{
+  "name": "Lezer",
+  "short_name": "Lezer",
+  "lang": "nl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#f7f4ee",
+  "icons": [
+    { "src": "/icoon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icoon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["src", "scripts", "tests", "tests-e2e", "vite.config.ts", "playwright.config.ts"],
+  "exclude": ["src/lib/vendor/**/*.js", "src/service-worker.ts"]
+}

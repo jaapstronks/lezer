@@ -1,0 +1,182 @@
+/* Only src/ holds classes: a word in docs/ must not end up in the built CSS (LZ-83). */
+@import 'tailwindcss' source('.');
+
+/* App chrome only. Fonts local via fontsource, so the app never calls
+   out. The reading view itself gets its
+   own typography (serif, user-adjustable size and line height) inside the EPUB renderer;
+   that is a reader setting, not a theme token, and lands with the renderer. */
+@theme {
+  --font-sans: 'Funnel Sans', sans-serif;
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --color-bg: #f7f4ee;
+  --color-surface: #fffdf9;
+  --color-ink: #1f1d1a;
+  --color-ink-soft: #5a554d;
+  --color-primary: #7a3e1d;
+  --color-line: #e2dbcf;
+  /* Form fields (LZ-48): the edge of a text field is a control boundary, so it needs 3:1 against
+     the panel (surface) and the page (bg) in every scheme; --color-line is a divider and stays
+     soft. tests/kleurcontrast.test.ts checks the ratios. */
+  --color-veld: #ffffff;
+  --color-veld-rand: #8a8276;
+  --color-highlight: #f5d76e;
+  --color-pagina: #ffffff;
+  --color-op-primair: #ffffff;
+  --color-fout: #8c1d18;
+  --color-fout-rand: #b3261e;
+  --color-schaduw: rgb(0 0 0 / 0.15);
+}
+/* Colour schemes of LZ-20: the app shell follows the reader's setting (leesinstellingen.ts
+   PAGINA holds the same page colours for inside the book). static/thema.js sets data-thema
+   before the first paint, so a dark reader does not flash light on every page load. */
+:root[data-thema='sepia'] {
+  --color-bg: #efe4ca;
+  --color-surface: #f8f0dc;
+  --color-ink: #3b2f22;
+  --color-ink-soft: #6b5a45;
+  --color-line: #d9c8a3;
+  --color-veld: #fdf8ec;
+  --color-veld-rand: #857358;
+  --color-pagina: #f8f0dc;
+}
+:root[data-thema='donker'] {
+  color-scheme: dark;
+  --color-bg: #141311;
+  --color-surface: #23211e;
+  --color-ink: #ddd6ca;
+  --color-ink-soft: #aaa196;
+  --color-primary: #e0a37a;
+  --color-line: #3b3732;
+  --color-veld: #191816;
+  --color-veld-rand: #7d756b;
+  --color-pagina: #1b1a18;
+  --color-op-primair: #1b1a18;
+  --color-fout: #ffb4ab;
+  --color-fout-rand: #ffb4ab;
+  --color-schaduw: rgb(0 0 0 / 0.5);
+}
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+}
+a {
+  color: var(--color-primary);
+  text-underline-offset: 0.2em;
+}
+a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.shell {
+  max-width: 48rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  /* A heading hyphenates (lang="nl") where the browser has a Dutch dictionary; without one
+     (WebKit on Linux in CI) a word that does not fit at all still breaks, so the page never
+     scrolls sideways. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.subtle {
+  color: var(--color-ink-soft);
+}
+
+/* Action groups (ui-action-layout gate, LZ-5): whole buttons wrap to the next line, a label
+   only breaks between words (never inside one: body has overflow-wrap: anywhere for book
+   titles), and every target is at least 44 × 44 px. tests-e2e/actiegroepen.test.ts measures it
+   at 320 px with 200% text. */
+.acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.knop {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  line-height: 1.25;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-align: center;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.knop-primair {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-op-primair);
+}
+.knop:disabled,
+.knop[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.knop:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.melding {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+}
+.melding-fout {
+  border-color: var(--color-fout-rand);
+  color: var(--color-fout);
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 1rem 0 0.25rem;
+}
+input[type='text'],
+input[type='password'],
+input[type='search'],
+textarea {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-veld-rand);
+  border-radius: 0.5rem;
+  background: var(--color-veld);
+  color: var(--color-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .knop:not(:disabled, [aria-disabled='true']):hover {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+  .knop-primair:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--color-primary) 85%, var(--color-ink));
+  }
+}
+.knop:not(:disabled, [aria-disabled='true']):active {
+  box-shadow: inset 0 0 0 2px currentColor;
+}

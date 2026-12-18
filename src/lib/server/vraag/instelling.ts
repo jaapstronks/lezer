@@ -1,4 +1,5 @@
 import type { Vraagmodel, VraagmodelInstelling } from '../../vraagmodel.ts';
+import { config } from '../config.ts';
 import { db } from '../db.ts';
 
 const claudeNamen = new Map([
@@ -20,8 +21,6 @@ export function zetVraagmodel(model: Vraagmodel): void {
 }
 
 export function vraagmodelInstelling(): VraagmodelInstelling {
-  // The worker passes LEZER_VRAAG_MODEL as --model. Without it, Claude selects the model
-  // itself in restricted mode, which excludes user, project and local settings.
-  const model = process.env.LEZER_VRAAG_MODEL || 'Claude Code';
+  const model = config().modellen.vraag;
   return { model: ingesteldVraagmodel(), standaard: claudeNamen.get(model) ?? model };
 }

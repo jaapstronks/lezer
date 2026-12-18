@@ -1,13 +1,30 @@
 <script lang="ts">
-  import { invalidate } from '$app/navigation';
   import { page } from '$app/state';
+  import { setContext } from 'svelte';
+  import { AI_CONTEXT, type AiBeschikbaarheid } from '../lib/ai.ts';
+  import { vraag } from '../lib/api.ts';
   import '../app.css';
   import '@fontsource/funnel-sans/400.css';
   import '@fontsource/funnel-sans/700.css';
   import '@fontsource/bricolage-grotesque/600.css';
   import { houdLive } from '../lib/live.ts';
   import { houdBij } from '../lib/offline/lokaal.ts';
-  let { children } = $props();
+  let { children, data } = $props();
+  let actueel = $state<AiBeschikbaarheid>();
+  setContext(AI_CONTEXT, () => actueel ?? data.ai);
+
+  // The page can have been opened from the offline cache. Refresh the flags independently
+  // of SvelteKit's navigation, which can run at the same time as an agent's live jump.
+  let volgnummer = 0;
+  async function verversAi() {
+    const nr = ++volgnummer;
+    try {
+      const flags = await vraag<AiBeschikbaarheid>('/api/ai');
+      if (nr === volgnummer) actueel = flags;
+    } catch {
+      // The last known configuration remains usable offline; the server guards every write.
+    }
+  }
 
   // On every page of a paired device the offline queue keeps moving (LZ-7). Not on /koppel:
   // that page deletes what is stored locally once the server confirms the device is unpaired.
@@ -24,8 +41,8 @@
     if (!opKoppel)
       return houdLive(
         (pad) => location.assign(pad),
-        () => {
-          if (location.pathname === '/') void invalidate('lezer:plank');
+        (verbonden) => {
+          if (verbonden) void verversAi();
         },
       );
   });

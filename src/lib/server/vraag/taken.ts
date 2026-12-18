@@ -10,11 +10,13 @@ import { GRENZEN } from '../../grenzen.ts';
 import type { Vraagmodel } from '../../vraagmodel.ts';
 import { levendeAnnotatie, voegBerichtIn, type Bericht } from '../annotaties.ts';
 import { hex } from '../auth.ts';
+import { config } from '../config.ts';
 import { db, nu, transactie, volgendeSeq } from '../db.ts';
 import { ApiFout } from '../http.ts';
 
 export type Status = 'wachtend' | 'bezig' | 'klaar' | 'fout';
-export type Reden = 'timeout' | 'geen_antwoord' | 'start_mislukt' | 'onderbroken' | 'verwijderd';
+export type Reden =
+  'timeout' | 'geen_antwoord' | 'start_mislukt' | 'onderbroken' | 'verwijderd' | 'uitgeschakeld';
 
 export interface Taak {
   id: string;
@@ -48,7 +50,14 @@ const levend = (annotatieId: string): boolean =>
  * (pogingen + 1); a second time it fails as `onderbroken`. Its token is gone either way. One
  * that already has its answer in the thread is simply done: asking again would answer twice.
  */
-export function herstel(): void {
+export function herstel(actief = !!config().modellen.vraag): void {
+  if (!actief) {
+    const open = db()
+      .prepare("SELECT id FROM vraagtaken WHERE status IN ('wachtend', 'bezig')")
+      .all() as { id: string }[];
+    for (const { id } of open) sluit(id, 'uitgeschakeld');
+    return;
+  }
   const rijen = db()
     .prepare("SELECT id, annotatie_id, pogingen FROM vraagtaken WHERE status = 'bezig'")
     .all() as { id: string; annotatie_id: string; pogingen: number }[];
@@ -142,6 +151,7 @@ export function sluit(
  * that waits or runs stays as it is (a double tap); one that was answered is 409.
  */
 export function opnieuw(taakId: string): Taak {
+  if (!config().modellen.vraag) throw new ApiFout('niet_toegestaan', fouten.aiUit);
   transactie((d) => {
     const t = d.prepare(`SELECT ${KOLOMMEN} FROM vraagtaken WHERE id = ?`).get(taakId) as
       Taak | undefined;

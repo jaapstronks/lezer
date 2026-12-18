@@ -38,6 +38,7 @@ export const init: ServerInit = () => {
   const werker = optiesUitOmgeving();
   void controleerZoeker(zoekerOpties());
   void controleerVraagClaude(werker);
+  void controleerVraagClaude(werker, werker.inhoudModel, 'inhoud');
   startWerker(werker);
 };
 

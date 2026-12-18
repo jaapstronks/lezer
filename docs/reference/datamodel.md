@@ -135,7 +135,7 @@ Migratie 4 (LZ-6). Eén taak per vraag, gemaakt in dezelfde transactie als het `
 | `pogingen` | integer | hoe vaak een herstart van de server de taak onderbrak; na één keer `fout` met `onderbroken`. "Opnieuw vragen" zet hem op 0 |
 | `antwoorden` | integer | berichten van de agent in deze run, hooguit 3; telt in dezelfde transactie als het bericht |
 | `token_hash` | text null unique | sha256 van het taaktoken; alleen gevuld zolang de taak `bezig` is |
-| `reden` | text null | korte code bij `fout`: `timeout`, `geen_antwoord`, `start_mislukt`, `onderbroken`, `verwijderd` (de markering is weg; dan geen bericht en geen push) |
+| `reden` | text null | korte code bij `fout`: `timeout`, `geen_antwoord`, `start_mislukt`, `onderbroken`, `uitgeschakeld` (model ontbreekt bij herstart), `verwijderd` (de markering is weg; dan geen bericht en geen push) |
 | `gemaakt_op`, `gestart_op`, `klaar_op` | text |  |
 | `volgnr` | integer unique | migratie 5 (LZ-16): volgorde van stellen, `MAX + 1` in dezelfde transactie; de wachtrij pakt de laagste `wachtend`. Niet `gemaakt_op` (twee vragen in één milliseconde) en niet de impliciete `rowid` (die mag `VACUUM INTO` hernummeren) |
 | `model` | text | migratie 8: de vraagmodelkeuze bij het opslaan van het vraagbericht. Bestaande taken krijgen `standaard`. Bij hervatten of opnieuw vragen blijft de eerder opgeslagen keuze gelden. |
@@ -144,7 +144,7 @@ Vraagtaken zijn serverintern en gaan niet mee in sync; de client ziet de stand a
 
 ### `inhoudtaken`
 
-Migratie 12 (LZ-72), alleen toevoegend. Eén taak voor een boek dat bij import een onbruikbare inhoudsopgave heeft, geschreven in dezelfde transactie als het boek. Een eigen tabel: een rij in `vraagtaken` hoort bij een vraag in een draad. Boeken van vóór de migratie krijgen er geen.
+Migratie 12 (LZ-72), alleen toevoegend. Als automatische inhoud aanstaat: één taak voor een boek dat bij import een onbruikbare inhoudsopgave heeft, geschreven in dezelfde transactie als het boek. Een eigen tabel: een rij in `vraagtaken` hoort bij een vraag in een draad. Boeken van vóór de migratie krijgen er geen.
 
 | kolom | type |  |
 | --- | --- | --- |
@@ -153,17 +153,17 @@ Migratie 12 (LZ-72), alleen toevoegend. Eén taak voor een boek dat bij import e
 | `aanleiding` | text | `leeg`, `alleen_voorwerk` of `lange_stukken` ([agent-tools](agent-tools.md) § Inhoudsopgave bij import) |
 | `status`, `pogingen`, `gemaakt_op`, `gestart_op`, `klaar_op`, `volgnr` |  | zoals bij `vraagtaken` |
 | `token_hash` | text null unique | sha256 van het taaktoken; alleen gevuld zolang de taak `bezig` is. Het opslaan van de inhoudsopgave maakt de taak in dezelfde transactie `klaar` en dit veld leeg |
-| `reden` | text null | bij `fout`: `timeout`, `niet_gezet`, `start_mislukt`, `onderbroken`, `verwijderd` (het boek is weg) of `al_gezet` (een ander zette intussen een eigen inhoudsopgave) |
+| `reden` | text null | bij `fout`: `timeout`, `niet_gezet`, `start_mislukt`, `onderbroken`, `uitgeschakeld`, `verwijderd` (het boek is weg) of `al_gezet` (een ander zette intussen een eigen inhoudsopgave) |
 
 Serverintern, niet in sync: de client ziet alleen het boek veranderen (`eigen_inhoud`).
 
 ### `vraaginstelling`
 
-Migratie 8. Eén rij met `id = 1` en een `model` uit `standaard`, `astra`, `fable`, `opus` en `sol`. De rij begint op `standaard` en wordt gedeeld door alle gekoppelde apparaten via `/api/instellingen/vraagmodel`. Een offline gestelde vraag krijgt bij het afspelen van de wachtrij de keuze die op dat moment op de server geldt.
+Migratie 8. Eén rij met `id = 1` en een `model` uit `standaard`, `astra`, `fable`, `opus` en `sol`. De rij begint op `standaard` en wordt gedeeld door alle gekoppelde apparaten via `/api/instellingen/vraagmodel`. Een offline gestelde vraag krijgt bij het afspelen van de wachtrij de keuze die op dat moment op de server geldt. Staat de functie uit, dan wordt het bericht een notitie zonder taak. Bij herstart met uitgeschakelde AI sluiten open taken en vervalt het taaktoken.
 
 ### `opzoekinstelling`
 
-Migratie 9 (LZ-62), alleen additief. Eén rij met `id = 1` en een `model` uit `standaard`, `haiku` en `sonnet`, begint op `standaard` (= `LEZER_OPZOEK_MODEL`, anders Sonnet) en wordt gedeeld via `/api/instellingen/opzoekmodel`. Een opzoekactie zelf schrijft niets in de database en gaat niet mee in sync.
+Migratie 9 (LZ-62), alleen additief. Eén rij met `id = 1` en een `model` uit `standaard`, `haiku` en `sonnet`, begint op `standaard` (= `LEZER_OPZOEK_MODEL`, bij lege waarde is de functie uit) en wordt gedeeld via `/api/instellingen/opzoekmodel`. Een opzoekactie zelf schrijft niets in de database en gaat niet mee in sync.
 
 ## Leesbare tekst en verankering
 

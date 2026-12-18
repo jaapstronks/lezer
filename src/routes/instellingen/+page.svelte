@@ -1,10 +1,43 @@
 <script lang="ts">
+  import { getContext } from 'svelte';
+  import { AI_CONTEXT, type AiBeschikbaarheid } from '../../lib/ai.ts';
+  import { vraag } from '../../lib/api.ts';
+  import type { VraagmodelInstelling } from '../../lib/vraagmodel.ts';
+  import type { OpzoekmodelInstelling } from '../../lib/opzoekmodel.ts';
   import { copy } from '../../i18n/nl.ts';
   import Modelkeuze from '../../lib/Modelkeuze.svelte';
   import { OPZOEKMODELLEN } from '../../lib/opzoekmodel.ts';
   import { VRAAGMODELLEN } from '../../lib/vraagmodel.ts';
 
   let { data } = $props();
+  const ai = getContext<() => AiBeschikbaarheid>(AI_CONTEXT);
+  let nieuweVraag = $state<VraagmodelInstelling>();
+  let nieuweOpzoek = $state<OpzoekmodelInstelling>();
+  const vraagmodel = $derived(ai().vraag ? (nieuweVraag ?? data.vraagmodel) : null);
+  const opzoekmodel = $derived(ai().opzoeken ? (nieuweOpzoek ?? data.opzoekmodel) : null);
+
+  // Also load the corresponding settings when a feature becomes available again.
+  $effect(() => {
+    const flags = ai();
+    let weg = false;
+    if (flags.vraag)
+      void vraag<VraagmodelInstelling>('/api/instellingen/vraagmodel')
+        .then((model) => {
+          if (!weg) nieuweVraag = model;
+        })
+        .catch(() => {});
+    else nieuweVraag = undefined;
+    if (flags.opzoeken)
+      void vraag<OpzoekmodelInstelling>('/api/instellingen/opzoekmodel')
+        .then((model) => {
+          if (!weg) nieuweOpzoek = model;
+        })
+        .catch(() => {});
+    else nieuweOpzoek = undefined;
+    return () => {
+      weg = true;
+    };
+  });
 </script>
 
 <svelte:head>
@@ -14,26 +47,34 @@
 <main class="shell">
   <a class="terug" href="/"><span aria-hidden="true">←</span> {copy.instellingen.terug}</a>
   <h1>{copy.instellingen.titel}</h1>
-  <div class="instellingen">
-    <Modelkeuze
-      id="vraagmodel"
-      pad="/api/instellingen/vraagmodel"
-      titel={copy.instellingen.vraagmodel}
-      uitleg={copy.instellingen.uitleg}
-      modellen={VRAAGMODELLEN}
-      namen={copy.instellingen.modellen}
-      instelling={data.vraagmodel}
-    />
-    <Modelkeuze
-      id="opzoekmodel"
-      pad="/api/instellingen/opzoekmodel"
-      titel={copy.instellingen.opzoekmodel}
-      uitleg={copy.instellingen.opzoekUitleg}
-      modellen={OPZOEKMODELLEN}
-      namen={copy.instellingen.opzoekmodellen}
-      instelling={data.opzoekmodel}
-    />
-  </div>
+  {#if !ai().vraag && !ai().opzoeken}
+    <p>{copy.instellingen.aiUit}</p>
+  {:else}
+    <div class="instellingen">
+      {#if ai().vraag}
+        <Modelkeuze
+          id="vraagmodel"
+          pad="/api/instellingen/vraagmodel"
+          titel={copy.instellingen.vraagmodel}
+          uitleg={copy.instellingen.uitleg}
+          modellen={VRAAGMODELLEN}
+          namen={copy.instellingen.modellen}
+          instelling={vraagmodel}
+        />
+      {/if}
+      {#if ai().opzoeken}
+        <Modelkeuze
+          id="opzoekmodel"
+          pad="/api/instellingen/opzoekmodel"
+          titel={copy.instellingen.opzoekmodel}
+          uitleg={copy.instellingen.opzoekUitleg}
+          modellen={OPZOEKMODELLEN}
+          namen={copy.instellingen.opzoekmodellen}
+          instelling={opzoekmodel}
+        />
+      {/if}
+    </div>
+  {/if}
 </main>
 
 <style>

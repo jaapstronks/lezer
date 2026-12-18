@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AI_CONTEXT, type AiBeschikbaarheid } from '../../../lib/ai.ts';
   // The reader (LZ-5): foliate-js renders the book (frozen renderer, architecture.md),
   // this page draws the highlights, turns a selection into an annotation with the same anker()
   // the server uses, and keeps this device's reading position. Writes go through the offline
@@ -6,7 +7,7 @@
   // bookmark (LZ-26) marks the page itself: one button under the book sets or removes it.
   import { invalidate, replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { onMount, tick } from 'svelte';
+  import { getContext, onMount, tick } from 'svelte';
   import { copy } from '../../../i18n/nl.ts';
   import { rangeVoorZoekanker } from '../../../lib/anker.ts';
   import { collapse } from '../../../lib/vendor/foliate-js/epubcfi.js';
@@ -88,6 +89,7 @@
   import type { Locatie, View } from '../../../lib/vendor/foliate-js/view.js';
 
   let { data } = $props();
+  const ai = getContext<() => AiBeschikbaarheid>(AI_CONTEXT);
   // svelte-ignore state_referenced_locally
   zetDashHost(data.dashHost); // a server setting: the same for every book
 
@@ -536,6 +538,7 @@
 
   /** Marks the selection; Noot and Vraag then open its panel at the note or the message field. */
   async function markeer(daarna: 'kop' | 'noot' | 'bericht' | null) {
+    if (daarna === 'bericht' && !ai().vraag) return;
     const s = selectie;
     if (!s || !view) return;
     clearTimeout(verbergen);
@@ -591,6 +594,7 @@
   }
 
   async function zoekOp() {
+    if (!ai().opzoeken) return;
     const s = selectie;
     if (!s) return;
     clearTimeout(verbergen);
@@ -1386,26 +1390,32 @@
       {#if melding}<p class="melding melding-fout" role="alert">{melding}</p>{/if}
       {#if balk}
         <!-- Plain text only: a model's text never becomes markup in the reader (LZ-5). -->
-        <div class="opzoek" class:gevuld={opzoek !== null} aria-live="polite">
-          {#if opzoek?.status === 'bezig'}
-            <p class="opzoek-bezig">{copy.lezer.opzoeken.bezig}</p>
-          {:else if opzoek?.status === 'ok'}
-            {#each opzoek.regels as regel, i (i)}
-              <p class:eerste={i === 0}>{regel}</p>
-            {/each}
-          {:else if opzoek?.status === 'fout'}
-            <p class="melding melding-fout">{opzoek.tekst}</p>
-          {/if}
-        </div>
+        {#if ai().opzoeken}
+          <div class="opzoek" class:gevuld={opzoek !== null} aria-live="polite">
+            {#if opzoek?.status === 'bezig'}
+              <p class="opzoek-bezig">{copy.lezer.opzoeken.bezig}</p>
+            {:else if opzoek?.status === 'ok'}
+              {#each opzoek.regels as regel, i (i)}
+                <p class:eerste={i === 0}>{regel}</p>
+              {/each}
+            {:else if opzoek?.status === 'fout'}
+              <p class="melding melding-fout">{opzoek.tekst}</p>
+            {/if}
+          </div>
+        {/if}
         <div class="acties">
           <button class="knop knop-primair" onclick={() => markeer(null)}>
             {copy.lezer.markeer}
           </button>
           <button class="knop" onclick={() => markeer('noot')}>{copy.lezer.noot}</button>
-          <button class="knop" onclick={() => markeer('bericht')}>{copy.lezer.vraag}</button>
-          <button class="knop" disabled={opzoek?.status === 'bezig'} onclick={zoekOp}>
-            {copy.lezer.opzoeken.knop}
-          </button>
+          {#if ai().vraag}
+            <button class="knop" onclick={() => markeer('bericht')}>{copy.lezer.vraag}</button>
+          {/if}
+          {#if ai().opzoeken}
+            <button class="knop" disabled={opzoek?.status === 'bezig'} onclick={zoekOp}>
+              {copy.lezer.opzoeken.knop}
+            </button>
+          {/if}
         </div>
       {/if}
     </div>
@@ -1500,6 +1510,7 @@
   {#if paneel}
     <Paneel
       annotaties={opCfi(paneel.cfi)}
+      vragenAan={!!ai().vraag}
       focus={paneel.focus}
       onsluit={() => (paneel = null)}
       onwijziging={herbouw}

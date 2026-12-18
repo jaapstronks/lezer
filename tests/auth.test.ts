@@ -37,6 +37,8 @@ const ROUTES = () => [
   { methode: 'GET', pad: `/api/boeken/${boekId}/secties/1/tekst`, agent: true },
   { methode: 'GET', pad: '/api/zoek?q=dasein', agent: true },
   { methode: 'GET', pad: '/api/wie', agent: true },
+  { methode: 'GET', pad: '/api/ai', agent: false },
+  { methode: 'GET', pad: '/api/plank', agent: false },
   // LZ-4
   { methode: 'GET', pad: `/api/boeken/${boekId}/annotaties`, agent: true },
   { methode: 'POST', pad: '/api/annotaties', agent: true },

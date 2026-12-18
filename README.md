@@ -42,7 +42,21 @@ Lezer is made for a private network such as Tailscale or WireGuard. It listens o
 
 [`deploy/install.sh`](deploy/install.sh) installs a systemd user service on Linux, with a nightly backup over ssh ([`deploy/backup.sh`](deploy/backup.sh)). The settings are in [`.env.example`](.env.example).
 
-When you use questions, look-ups or automatic contents, passages of the book go to the provider of the model you chose. Without those features no book text leaves your server.
+### Optional built-in AI
+
+Reading, highlights, notes, search, manual contents and sync work without a model or provider account. To enable any of the built-in features, set its model in `.env` locally or in `~/.config/lezer/env` on a systemd installation, then restart Lezer.
+
+| Setting | Feature | Data sent |
+| --- | --- | --- |
+| `LEZER_VRAAG_MODEL=opus` | Questions at highlights | The question, thread, note, quote and surrounding text, plus passages retrieved by the agent. Anthropic for Claude models, OpenAI for Astra or Sol if selected in Settings. |
+| `LEZER_OPZOEK_MODEL=sonnet` | Look up a selection | Book metadata, selected text and nearby context, to Anthropic. |
+| `LEZER_INHOUD_MODEL=opus` | Automatic contents on import | Book metadata and the passages needed to locate headings, to Anthropic. |
+
+Each setting is independent. Use an explicit Claude model alias (`opus`, `sonnet`, `haiku`, `fable`) or a `claude-*` model ID. An absent, empty or whitespace-only setting disables that feature, including its startup model checks. With questions or lookups enabled, the reader still offers the existing model choices in Settings.
+
+**Upgrading an existing installation:** the previous defaults came from the systemd unit or the CLI. To retain them, explicitly set the models above in the environment file before restarting (or choose only the features you want). Restart with `systemctl --user restart lezer` after reinstalling the updated unit. A disabled feature closes previously queued tasks; old notes and answers stay, and pending questions remain readable. Questions from stale offline clients are saved as notes while questions are disabled.
+
+The independently authorised HTTP, CLI and MCP clients retain their existing rights. They can still read books and write annotations; their operators decide where any retrieved text goes.
 
 ## Licence
 

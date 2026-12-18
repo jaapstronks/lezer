@@ -10,11 +10,11 @@ import { join } from 'node:path';
 import { GRENZEN } from '../../grenzen.ts';
 import { gecontroleerdeClaude } from '../claude-controle.ts';
 import { claudeBin, draai, inMap, procesOmgeving, runtimeMap, type Afloop } from '../proces.ts';
-import { serverOpzoekmodel } from './instelling.ts';
+import { leesModellen } from '../config.ts';
 
 export interface ZoekerOpties {
   claude: string;
-  /** The model `standaard` stands for: LEZER_OPZOEK_MODEL, or the measured default. */
+  /** The model `standaard` stands for: LEZER_OPZOEK_MODEL; empty disables lookups. */
   model: string;
   /** Parent of the directory per lookup. */
   map: string;
@@ -29,7 +29,7 @@ export function zoekerOptiesUitOmgeving(
 ): ZoekerOpties {
   return {
     claude: claudeBin(env),
-    model: serverOpzoekmodel(env),
+    model: leesModellen(env).opzoeken,
     map: runtimeMap(env, 'lezer-opzoeken', 'lookup directories'),
     env: procesOmgeving(env),
     tijdMs: GRENZEN.opzoekTijdMs,
@@ -56,6 +56,7 @@ export function zoekerArgumenten(model: string): string[] {
 }
 
 export function controleerZoeker(o: ZoekerOpties, model = o.model): Promise<string | null> {
+  if (!o.model || !model) return Promise.resolve(null);
   return gecontroleerdeClaude(o, {
     functie: 'opzoeken',
     model,
@@ -121,6 +122,7 @@ export async function zoekOp(
   o: ZoekerOpties,
   vraag: { prompt: string; model: string; selectieTekens: number; contextTekens: number },
 ): Promise<Opzoekuitkomst> {
+  if (!o.model || !vraag.model) return { status: 'fout', reden: 'mislukt' };
   const lengtes = {
     model: vraag.model,
     selectie_tekens: vraag.selectieTekens,

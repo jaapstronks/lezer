@@ -8,6 +8,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { fouten } from '../../../i18n/nl.ts';
 import { hex } from '../auth.ts';
+import { config } from '../config.ts';
 import { db, nu, transactie } from '../db.ts';
 import { ApiFout } from '../http.ts';
 import type { Aanleiding } from './beoordeling.ts';
@@ -17,6 +18,7 @@ export type InhoudReden =
   | 'niet_gezet'
   | 'start_mislukt'
   | 'onderbroken'
+  | 'uitgeschakeld'
   /** The book was deleted. */
   | 'verwijderd'
   /** Someone else gave the book a contents of its own first; that one stays. */
@@ -52,6 +54,7 @@ function vervallen(d: DatabaseSync, boekId: string): 'verwijderd' | 'al_gezet' |
  * that comes back can still have its own contents, or a task that never got its turn.
  */
 export function maakInhoudtaak(d: DatabaseSync, boekId: string, aanleiding: Aanleiding): void {
+  if (!config().modellen.inhoud) return;
   const open = d
     .prepare("SELECT 1 FROM inhoudtaken WHERE boek_id = ? AND status IN ('wachtend', 'bezig')")
     .get(boekId);
@@ -63,7 +66,15 @@ export function maakInhoudtaak(d: DatabaseSync, boekId: string, aanleiding: Aanl
 }
 
 /** At start-up, like a question's task: back to waiting once, the second time `onderbroken`. */
-export function herstelInhoud(): void {
+export function herstelInhoud(actief = !!config().modellen.inhoud): void {
+  if (!actief) {
+    db()
+      .prepare(
+        "UPDATE inhoudtaken SET status = 'fout', token_hash = NULL, reden = 'uitgeschakeld', klaar_op = ? WHERE status IN ('wachtend', 'bezig')",
+      )
+      .run(nu());
+    return;
+  }
   db()
     .prepare(
       `UPDATE inhoudtaken SET token_hash = NULL, pogingen = pogingen + 1,

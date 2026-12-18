@@ -33,11 +33,13 @@
 
   let {
     annotaties,
+    vragenAan,
     focus = 'kop',
     onsluit,
     onwijziging,
   }: {
     annotaties: LokaleAnnotatie[];
+    vragenAan: boolean;
     /** Where the keyboard starts: the heading, the note (Noot) or the message field (Vraag). */
     focus?: 'kop' | 'noot' | 'bericht';
     onsluit: () => void;
@@ -148,7 +150,7 @@
     doe(a.id, async () => {
       const klad = concept(a, 'bericht');
       const tekst = klad?.trim();
-      if (!tekst || verstuurt.get(a.id)) return;
+      if (!tekst || verstuurt.get(a.id) || (soort === 'vraag' && !vragenAan)) return;
       verstuurt.set(a.id, soort);
       try {
         const uit = await schrijf({
@@ -162,6 +164,11 @@
         if (concept(a, 'bericht') === klad) zetConcept(a, 'bericht', undefined);
         await onwijziging();
         if ('wacht' in uit) meldingen[a.id] = copy.paneel.bewaardHier;
+        else if (
+          soort === 'vraag' &&
+          (uit.data as { bericht?: Bericht })?.bericht?.soort === 'reactie'
+        )
+          meldingen[a.id] = copy.paneel.vraagAlsNotitie;
       } finally {
         verstuurt.delete(a.id);
       }
@@ -170,6 +177,7 @@
   // Online only: restarting a task is not a write the queue could replay later.
   const opnieuw = (a: LokaleAnnotatie, vraagId: string) =>
     doe(a.id, async () => {
+      if (!vragenAan) return;
       await vraag(`/api/vraagtaken/${encodeURIComponent(vraagId)}/opnieuw`, { methode: 'POST' });
       await synchroniseer();
       await onwijziging();
@@ -291,7 +299,7 @@
               {:else}
                 <Markdown tekst={b.tekst} />
               {/if}
-              {#if b.soort === 'fout' && b.vraag_id}
+              {#if vragenAan && b.soort === 'fout' && b.vraag_id}
                 <div class="acties ruimte">
                   <button class="knop" onclick={() => opnieuw(a, b.vraag_id!)}>
                     {copy.paneel.opnieuw}
@@ -300,7 +308,7 @@
               {/if}
             </li>
           {/each}
-          {#if wachtOpAgent(a)}
+          {#if vragenAan && wachtOpAgent(a)}
             {@const vraag = wachtOpAgent(a)!}
             <li class="bericht bericht-wacht">
               <p class="subtle klein">
@@ -316,27 +324,40 @@
       {/if}
 
       <label for="bericht-{a.id}">
-        {a.berichten.length ? copy.paneel.berichtInDraad : copy.paneel.bericht}
+        {vragenAan
+          ? a.berichten.length
+            ? copy.paneel.berichtInDraad
+            : copy.paneel.bericht
+          : copy.paneel.alleenNotitie}
       </label>
-      <p class="subtle klein uitleg" id="bericht-uitleg-{a.id}">{copy.paneel.berichtUitleg}</p>
+      {#if vragenAan}
+        <p class="subtle klein uitleg" id="bericht-uitleg-{a.id}">{copy.paneel.berichtUitleg}</p>
+      {/if}
       <textarea
         id="bericht-{a.id}"
         rows="2"
         maxlength="20000"
-        aria-describedby="bericht-uitleg-{a.id}"
+        aria-describedby={vragenAan ? `bericht-uitleg-${a.id}` : undefined}
         readonly={verstuurt.has(a.id)}
         bind:value={
           () => concept(a, 'bericht') ?? '', (tekst) => zetConcept(a, 'bericht', tekst || undefined)
         }></textarea>
       <div class="acties ruimte bericht-acties">
+        {#if vragenAan}
+          <button
+            class="knop knop-primair"
+            disabled={verstuurt.has(a.id)}
+            onclick={() => plaats(a, 'vraag')}
+          >
+            {verstuurt.get(a.id) === 'vraag' ? copy.paneel.versturen : copy.paneel.vraagAgent}
+          </button>
+        {/if}
         <button
-          class="knop knop-primair"
+          class="knop"
+          class:knop-primair={!vragenAan}
           disabled={verstuurt.has(a.id)}
-          onclick={() => plaats(a, 'vraag')}
+          onclick={() => plaats(a, 'notitie')}
         >
-          {verstuurt.get(a.id) === 'vraag' ? copy.paneel.versturen : copy.paneel.vraagAgent}
-        </button>
-        <button class="knop" disabled={verstuurt.has(a.id)} onclick={() => plaats(a, 'notitie')}>
           {verstuurt.get(a.id) === 'notitie' ? copy.paneel.versturen : copy.paneel.notitie}
         </button>
         {#if concept(a, 'bericht') !== undefined}

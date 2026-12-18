@@ -56,6 +56,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const args = process.argv.slice(2);
 const waarde = (vlag) => args[args.indexOf(vlag) + 1];
 const prompt = readFileSync(0, 'utf8');
+// Count even a version or init probe; disabled features must never launch the binary.
+appendFileSync(join(process.env.HOME, 'aanroepen.jsonl'), JSON.stringify(args) + '\n');
 
 if (args.includes('--version') || waarde('--output-format') === 'stream-json') {
   const pad = join(process.env.HOME, 'claude-init.json');

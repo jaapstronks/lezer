@@ -61,11 +61,24 @@ export function bijOpen(f: Afhandelaar): () => void {
   };
 }
 
+let plankLuisteraar: (() => void) | null = null;
+
+/** Refresh the open library without navigating or invalidating another page. */
+export function bijPlankWijziging(f: () => void): () => void {
+  plankLuisteraar = f;
+  return () => {
+    if (plankLuisteraar === f) plankLuisteraar = null;
+  };
+}
+
 /**
  * Keeps the live channel open while the page is visible; `ga` navigates to another page (the
  * layout passes SvelteKit's goto). Returns the stop.
  */
-export function houdLive(ga: (pad: string) => void, ververs?: () => void): () => void {
+export function houdLive(
+  ga: (pad: string) => void,
+  ververs?: (verbonden: boolean) => void,
+): () => void {
   let bron: EventSource | null = null;
   let opnieuw: ReturnType<typeof setTimeout> | undefined;
   let wacht = 5_000;
@@ -80,16 +93,17 @@ export function houdLive(ga: (pad: string) => void, ververs?: () => void): () =>
     if (bron || document.visibilityState !== 'visible') return;
     const b = new EventSource('/api/live');
     bron = b;
-    const bijgewerkt = () => {
+    const bijgewerkt = (verbonden: boolean) => {
       void synchroniseer();
-      ververs?.();
+      ververs?.(verbonden);
+      plankLuisteraar?.();
     };
     b.onopen = () => {
       wacht = 5_000;
       // What changed while there was no connection.
-      bijgewerkt();
+      bijgewerkt(true);
     };
-    b.addEventListener('wijziging', bijgewerkt);
+    b.addEventListener('wijziging', () => bijgewerkt(false));
     b.addEventListener('open', (e) => {
       const o = leesOpdracht((e as MessageEvent<string>).data);
       if (o && !afhandelaar?.(o)) ga(padVoor(o));

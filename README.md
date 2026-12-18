@@ -1,23 +1,18 @@
 # Lezer
 
-A self-hosted EPUB reader that agents can operate. Read in the browser on a Mac, iPhone or iPad, with sync through your own server. An agent (Claude Code, Codex or anything that speaks MCP) can read along, mark passages with notes, and answer a question you ask at a highlight; the answer appears in the thread of that highlight.
+Lezer is a self-hosted reader for DRM-free EPUB books. Build your library, read and highlight passages, write notes and pick up where you left off on another device. Your books, notes and reading positions sync through your own server. Books you have opened stay available offline, and highlights made offline sync when you reconnect.
 
-**Status: a personal project in daily use, made public as it is.** It has one user per server. The interface is in English and Dutch, the reference documentation is in Dutch, and code comments are in English. Issues and pull requests are welcome, but there is no support promise.
+![The library with a synthetic sample book](docs/screenshots/library.png)
 
-## What it does
+![Reading a sample book with a highlighted passage and note](docs/screenshots/reader.png)
 
-- A library of DRM-free EPUB files with search across all books, and reading positions per device.
-- Highlights with notes and threads, anchored on the quote as well as on an EPUB CFI, so an agent never needs to know a position.
-- English and Dutch interface, with a language choice per device from pairing and Settings.
-- Offline reading: books you opened stay on the device, and highlights made offline are sent later.
-- A CLI and an MCP server with the same operations: read, search, highlight, answer, and send the open reader to a passage.
-- Optional, with the `claude` command line tool on the server: ask a question at a highlight, look up a word, and have an agent build a table of contents for a book without one. Those agents only get the tools of this reader, for that one book.
+Lezer works as a web app on Mac, iPhone and iPad, with English and Dutch interfaces. The automated browser suite runs in WebKit using desktop Safari and iPhone 13 profiles. The initial renderer was also tested in desktop Chromium.
 
-The design is in [`docs/reference/architecture.md`](docs/reference/architecture.md); the contracts are in [`datamodel`](docs/reference/datamodel.md), [`api`](docs/reference/api.md) and [`agent-tools`](docs/reference/agent-tools.md).
+**Status: a personal project in daily use, shared as it is.** Lezer is designed for one user per server on a private network. Issues and pull requests are welcome, with no guarantee of support.
 
 ## Run it locally
 
-Node 22.18 or newer. No model or AI account is needed for this recipe.
+Node 22.18 or newer. From a checkout of this repository, run the following commands. No AI account is needed.
 
 ```sh
 npm ci
@@ -26,11 +21,53 @@ node scripts/maak-fixture.ts .scratch/proefboek.epub
 npm run dev
 ```
 
-Open <http://127.0.0.1:5191> in your browser. Open the local `.env` file and copy the value of `LEZER_PAIR_TOKEN` into the pairing form. Give the device a name and pair it. Choose **Add book** and select `.scratch/proefboek.epub` from the checkout (or any DRM-free EPUB). Open the book, select a sentence and choose **Highlight**. Stop the server with Ctrl+C and run `npm run dev` again to continue reading. Both the configuration and the library survive a restart.
+Open <http://127.0.0.1:5191> in your browser. Open the local `.env` file and copy the value of `LEZER_PAIR_TOKEN` into the pairing form. Give the device a name, choose English if needed and pair it. Choose **Add book** and select `.scratch/proefboek.epub` from the checkout (or any DRM-free EPUB). Open the book, select a sentence and choose **Highlight**. Stop the server with Ctrl+C and run `npm run dev` again to continue reading. Both the configuration and the library survive a restart.
 
 The setup script creates `.env` with two distinct local tokens. Running it again keeps existing values. Keep `.env` private. `LEZER_AGENT_TOKEN` is for authorised CLI and MCP clients. If you change the development port in `.env`, update `ORIGIN` accordingly and use the new address in your browser.
 
-### Development and agent clients
+## Reading features
+
+- Search within a book or across your library, open the table of contents, and bookmark pages.
+- Highlight passages with notes and threaded comments. Highlights use both a quote and a position in the EPUB, so they survive changes in font size and layout.
+- Choose fonts, text size, line spacing, margins and light, sepia or dark appearance on each device.
+- Open EPUB footnotes without leaving the page, and return to your original position after following an internal link.
+
+## Run it on a server
+
+Lezer is made for a private network such as Tailscale or WireGuard. It listens on loopback. Put a reverse proxy with TLS in front of it and keep access within your private network. Pair each reading device using the pairing token. Only import books you have the right to read.
+
+[`deploy/install.sh`](deploy/install.sh) installs a systemd user service on Linux, with a nightly backup over SSH ([`deploy/backup.sh`](deploy/backup.sh)). The settings are in [`.env.example`](.env.example). The installer enables the nightly backup timer; configure its destination in the environment file.
+
+## Optional built-in AI
+
+Reading, highlights, notes, search, manual contents and sync work without a model or provider account. All built-in AI features are off by default. To enable one, install and authenticate the relevant model CLI on the server and set its model in `.env` locally or in `~/.config/lezer/env` on a systemd installation, then restart Lezer. Each feature has its own setting and sends the following data to a provider.
+
+| Setting | Feature | Data sent |
+| --- | --- | --- |
+| `LEZER_VRAAG_MODEL` | Questions at highlights | Book and section metadata, the question, thread, note, quote and surrounding text, plus passages retrieved by the agent. Anthropic via Claude CLI, or OpenAI via Codex if Astra or Sol is selected in Settings. |
+| `LEZER_OPZOEK_MODEL` | Look up a selection (leave disabled for now) | Book and section metadata, selected text and nearby context, to Anthropic via Claude CLI. |
+| `LEZER_INHOUD_MODEL` | Automatic contents on import when contents are unusable | Book metadata and the passages needed to locate headings, to Anthropic via Claude CLI. |
+
+The built-in question and contents agents receive tools limited to the relevant book. Lookup runs without tools.
+
+Use a Claude model alias (`opus`, `sonnet`, `haiku`, `fable`) or a `claude-*` model ID. An absent, empty or whitespace-only setting disables that feature, including its startup model checks. With questions or lookups enabled, the reader offers model choices in Settings.
+
+**Upgrading an existing installation:** the previous defaults came from the systemd unit or the CLI. To retain questions and automatic contents, explicitly set `LEZER_VRAAG_MODEL=opus` and `LEZER_INHOUD_MODEL=opus` in the environment file before restarting (or choose only the features you want). Restart with `systemctl --user restart lezer` after reinstalling the updated unit. A disabled feature closes previously queued tasks. Old notes and answers stay, and pending questions remain readable. Questions from stale offline clients are saved as notes while questions are disabled.
+
+## Agent clients (CLI and MCP)
+
+You can independently connect an authorised agent to the HTTP API even when built-in AI is disabled. Agents can search books, read sections, mark passages by quote, write notes and replies, and send an open reader to a passage. The agent's operator decides where any retrieved text goes. Keep the agent token private and share it only with trusted clients.
+
+Set `LEZER_URL` to the server address and `LEZER_TOKEN` to the value of `LEZER_AGENT_TOKEN` from `.env` in your local shell. Then, for example:
+
+```sh
+node src/cli.ts boeken
+node src/cli.ts lees Proefboek --sectie 1 --lengte 500
+```
+
+The `lees` example reads the sample book imported in the local quickstart. For MCP, configure your client to launch the stdio server with `node /path/to/checkout/src/cli.ts mcp` and the same two environment variables. The CLI and MCP operations are documented in [`agent-tools`](docs/reference/agent-tools.md) (Dutch).
+
+## Development
 
 ```sh
 npm run verify          # format, unit tests, types, build
@@ -40,35 +77,7 @@ npm run e2e             # the reader in WebKit, after a build
 
 In a fresh disposable checkout after `npm ci` and the WebKit installation, `npm run proef:local` checks the quickstart through a restart. It creates a local `.env`, a test book and a library in that checkout.
 
-The CLI is a client of the HTTP API. Set `LEZER_URL` to the server address and `LEZER_TOKEN` to the value of `LEZER_AGENT_TOKEN` from `.env` in your local shell. Then, for example:
-
-```sh
-node src/cli.ts import .scratch/proefboek.epub
-node src/cli.ts lees Proefboek --sectie 1 --lengte 500
-claude mcp add lezer -e LEZER_URL -e LEZER_TOKEN -- node "$PWD/src/cli.ts" mcp
-```
-
-## Run it on a server
-
-Lezer is made for a private network such as Tailscale or WireGuard. It listens on loopback; put a reverse proxy with TLS in front of it. Do not put it on the open internet: pairing is protected by one token, and the books are yours to read, not to distribute.
-
-[`deploy/install.sh`](deploy/install.sh) installs a systemd user service on Linux, with a nightly backup over ssh ([`deploy/backup.sh`](deploy/backup.sh)). The settings are in [`.env.example`](.env.example).
-
-### Optional built-in AI
-
-Reading, highlights, notes, search, manual contents and sync work without a model or provider account. To enable any of the built-in features, set its model in `.env` locally or in `~/.config/lezer/env` on a systemd installation, then restart Lezer.
-
-| Setting | Feature | Data sent |
-| --- | --- | --- |
-| `LEZER_VRAAG_MODEL=opus` | Questions at highlights | The question, thread, note, quote and surrounding text, plus passages retrieved by the agent. Anthropic for Claude models, OpenAI for Astra or Sol if selected in Settings. |
-| `LEZER_OPZOEK_MODEL=sonnet` | Look up a selection | Book metadata, selected text and nearby context, to Anthropic. |
-| `LEZER_INHOUD_MODEL=opus` | Automatic contents on import | Book metadata and the passages needed to locate headings, to Anthropic. |
-
-Each setting is independent. Use an explicit Claude model alias (`opus`, `sonnet`, `haiku`, `fable`) or a `claude-*` model ID. An absent, empty or whitespace-only setting disables that feature, including its startup model checks. With questions or lookups enabled, the reader still offers the existing model choices in Settings.
-
-**Upgrading an existing installation:** the previous defaults came from the systemd unit or the CLI. To retain them, explicitly set the models above in the environment file before restarting (or choose only the features you want). Restart with `systemctl --user restart lezer` after reinstalling the updated unit. A disabled feature closes previously queued tasks; old notes and answers stay, and pending questions remain readable. Questions from stale offline clients are saved as notes while questions are disabled.
-
-The independently authorised HTTP, CLI and MCP clients retain their existing rights. They can still read books and write annotations; their operators decide where any retrieved text goes.
+The design and contracts are in [`architecture`](docs/reference/architecture.md), [`datamodel`](docs/reference/datamodel.md), [`api`](docs/reference/api.md) and [`agent-tools`](docs/reference/agent-tools.md) (Dutch). Code comments are in English.
 
 ## Licence
 

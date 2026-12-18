@@ -1,7 +1,7 @@
 // POST /api/opzoeken (LZ-62): what a selection in the reader means here, from `claude -p`
 // without tools (src/lib/server/opzoeken/zoeker.ts). Paired devices only: an agent looks things up
 // itself. Nothing is written: no annotation, no message, no seq.
-import { fouten } from '../../../i18n/nl.ts';
+import { actueleTaal, fouten } from '../../../lib/server/taal.ts';
 import { GRENZEN } from '../../../lib/grenzen.ts';
 import { vereisBoek } from '../../../lib/server/boeken.ts';
 import { config } from '../../../lib/server/config.ts';
@@ -48,13 +48,16 @@ export const POST = api(async ({ locals, request }) => {
   const o = zoekerOpties();
   const ingesteld = ingesteldOpzoekmodel();
   const uit = await zoekOp(o, {
-    prompt: maakOpzoekprompt({
-      boek: { titel: boek.titel, auteur: boek.auteur, taal: boek.taal },
-      sectie: sectie.titel,
-      selectie: invoer.selectie,
-      voor: invoer.voor.trim(),
-      na: invoer.na.trim(),
-    }),
+    prompt: maakOpzoekprompt(
+      {
+        boek: { titel: boek.titel, auteur: boek.auteur, taal: boek.taal },
+        sectie: sectie.titel,
+        selectie: invoer.selectie,
+        voor: invoer.voor.trim(),
+        na: invoer.na.trim(),
+      },
+      actueleTaal(),
+    ),
     model: ingesteld === 'standaard' ? o.model : ingesteld,
     selectieTekens: invoer.selectie.length,
     contextTekens: invoer.voor.length + invoer.na.length,

@@ -16,6 +16,7 @@ export default defineConfig({
   globalSetup: './tests-e2e/opzet.ts',
   use: {
     baseURL: E2E.origin,
+    locale: 'nl-NL',
     storageState: E2E.sessie,
     trace: 'retain-on-failure',
   },

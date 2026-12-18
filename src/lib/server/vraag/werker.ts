@@ -11,7 +11,7 @@
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { vraagCopy } from '../../../i18n/nl.ts';
+import { teksten } from '../../../i18n/taal.ts';
 import { GRENZEN } from '../../grenzen.ts';
 import { annotatieLink } from '../../links.ts';
 import { INHOUDTAAK_TOOLS, TAAK_TOOLS } from '../../tools.ts';
@@ -244,6 +244,7 @@ function meld(
   uitkomst: ReturnType<typeof sluit>,
 ): void {
   if (!o.notify) return;
+  const vraagCopy = teksten[taak.taal].vraagCopy;
   let tekst: string;
   if (uitkomst.status === 'klaar') tekst = uitkomst.antwoord;
   else if (uitkomst.reden === 'verwijderd') return;

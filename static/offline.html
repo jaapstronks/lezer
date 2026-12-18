@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Offline · Lezer</title>
+    <script defer src="/offline.js"></script>
     <style>
       body {
         margin: 0;
@@ -20,11 +21,11 @@
     </style>
   </head>
   <body>
-    <h1>Geen verbinding</h1>
-    <p>
+    <h1 id="offline-title">Geen verbinding</h1>
+    <p id="offline-text">
       Deze pagina staat nog niet op dit apparaat. Boeken die je hier eerder met verbinding hebt
       geopend, kun je ook zonder verbinding lezen en markeren.
     </p>
-    <p><a href="/">Naar de bibliotheek</a></p>
+    <p><a id="offline-link" href="/">Naar de bibliotheek</a></p>
   </body>
 </html>

@@ -1,6 +1,6 @@
 // Pairing a device (docs/reference/api.md § Auth): the pairing token, typed once per device,
 // buys the device its own secret in an HttpOnly cookie. The token itself opens nothing else.
-import { fouten } from '../../../i18n/nl.ts';
+import { fouten } from '../../../lib/server/taal.ts';
 import { GRENZEN } from '../../../lib/grenzen.ts';
 import {
   COOKIE,

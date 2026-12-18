@@ -1,6 +1,6 @@
 // Paired devices (docs/reference/api.md § Auth): list them and revoke one. Revoking keeps the
 // row (and its reading positions), so the name still shows next to an old position.
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { db, nu } from './db.ts';
 import { ApiFout } from './http.ts';
 

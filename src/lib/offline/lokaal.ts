@@ -2,7 +2,8 @@
 // server on the server's clock (LZ-5) when the queue is empty; without a connection, or while
 // older writes still wait, it joins the queue with the device clock of this moment and is
 // replayed in order. After replay the local copy fetches what changed (GET /api/sync).
-import { copy } from '../../i18n/nl.ts';
+import { copy as nlCopy } from '../../i18n/nl.ts';
+import { clientTaal } from '../../i18n/taal.ts';
 import { LezerFout, vraag } from '../api.ts';
 import { wisConcepten } from '../lezer/concepten.ts';
 import { DATA_CACHE, wisBoeken } from './cachebeleid.ts';
@@ -56,9 +57,11 @@ export const klok = () => new Date().toISOString();
 const doe: Doe = async ({ methode, pad, json }) => {
   const antwoord = await fetch(pad, {
     method: methode,
-    ...(json === undefined
-      ? {}
-      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(json) }),
+    headers: {
+      'X-Lezer-Taal': clientTaal(),
+      ...(json === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(json === undefined ? {} : { body: JSON.stringify(json) }),
   });
   return { status: antwoord.status, data: await antwoord.json().catch(() => null) };
 };
@@ -194,7 +197,7 @@ export function houdBij(): () => void {
   };
 }
 
-export const syncTekst = (s: Syncstand): string =>
+export const syncTekst = (s: Syncstand, copy = nlCopy): string =>
   s.wachtend
     ? copy.sync.wachtend(s.wachtend, s.offline)
     : s.verworpen.length

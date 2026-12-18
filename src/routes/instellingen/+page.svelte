@@ -4,10 +4,15 @@
   import { vraag } from '../../lib/api.ts';
   import type { VraagmodelInstelling } from '../../lib/vraagmodel.ts';
   import type { OpzoekmodelInstelling } from '../../lib/opzoekmodel.ts';
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
+  import Taalkeuze from '../../lib/Taalkeuze.svelte';
   import Modelkeuze from '../../lib/Modelkeuze.svelte';
   import { OPZOEKMODELLEN } from '../../lib/opzoekmodel.ts';
   import { VRAAGMODELLEN } from '../../lib/vraagmodel.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let { data } = $props();
   const ai = getContext<() => AiBeschikbaarheid>(AI_CONTEXT);
@@ -47,6 +52,7 @@
 <main class="shell">
   <a class="terug" href="/"><span aria-hidden="true">←</span> {copy.instellingen.terug}</a>
   <h1>{copy.instellingen.titel}</h1>
+  <Taalkeuze />
   {#if !ai().vraag && !ai().opzoeken}
     <p>{copy.instellingen.aiUit}</p>
   {:else}

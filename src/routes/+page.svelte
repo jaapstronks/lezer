@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { getContext, onMount, tick } from 'svelte';
-  import { AI_CONTEXT, type AiBeschikbaarheid } from '../lib/ai.ts';
-  import { copy } from '../i18n/nl.ts';
+  import { onMount, tick } from 'svelte';
+  import { gebruikTaal } from '../i18n/context.ts';
+  import { teksten } from '../i18n/taal.ts';
   import { LezerFout, vraag } from '../lib/api.ts';
   import {
     afgekapt,
@@ -16,8 +16,10 @@
 
   import Boekenplank from '../lib/Boekenplank.svelte';
 
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
+
   let { data } = $props();
-  const ai = getContext<() => AiBeschikbaarheid>(AI_CONTEXT);
   let actueleBoeken = $state<Plankboek[]>();
   const boeken = $derived(actueleBoeken ?? data.boeken);
   let plankNr = 0;
@@ -201,9 +203,7 @@
           onchange={voegToe}
         />
       </label>
-      {#if ai().vraag || ai().opzoeken}
-        <a class="knop" href="/instellingen">{copy.instellingen.titel}</a>
-      {/if}
+      <a class="knop" href="/instellingen">{copy.instellingen.titel}</a>
       <a class="knop" href="/apparaten">{copy.bibliotheek.apparaten}</a>
     </div>
   </header>
@@ -269,8 +269,11 @@
               {#each groep.treffers as t, i (i)}
                 <li>
                   <a class="treffer" href={trefferLink(t, q)}>
-                    <span class="subtle klein">
-                      {t.sectie_titel || copy.bibliotheek.zoeken.sectie(t.sectie_idx + 1)}
+                    <span class="trefferkop subtle klein">
+                      <span>
+                        {t.sectie_titel || copy.bibliotheek.zoeken.sectie(t.sectie_idx + 1)}
+                      </span>
+                      <span aria-hidden="true">›</span>
                     </span>
                     <span class="fragment">
                       {#each fragmentDelen(t.fragment) as deel, d (d)}
@@ -449,6 +452,12 @@
     color: var(--color-ink);
     text-decoration: none;
     overflow-wrap: anywhere;
+  }
+  .trefferkop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5em;
   }
   .treffer:hover {
     background: var(--color-bg);

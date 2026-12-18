@@ -3,7 +3,7 @@
 // wins, client ids for the offline queue); agents read them and never set them.
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { GRENZEN } from '../grenzen.ts';
 import { compare } from '../vendor/foliate-js/epubcfi.js';
 import type { Houder } from './auth.ts';

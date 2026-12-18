@@ -1,4 +1,4 @@
-import { fouten } from '../../../../i18n/nl.ts';
+import { fouten } from '../../../../lib/server/taal.ts';
 import { GRENZEN } from '../../../../lib/grenzen.ts';
 import { levendeAnnotatie } from '../../../../lib/server/annotaties.ts';
 import { vereisBoek } from '../../../../lib/server/boeken.ts';

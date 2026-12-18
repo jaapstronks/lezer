@@ -138,7 +138,10 @@ test('an unpaired device gets /koppel from the server, and /koppel deletes what 
   test.skip(info.project.name !== 'webkit-iphone', 'one extra pairing per run');
   const { gewoon } = boeken();
   // A device of its own, so unpairing it does not touch the session of the other tests.
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({
+    locale: 'nl-NL',
+    storageState: { cookies: [], origins: [] },
+  });
   const page = await context.newPage();
   await page.goto(`${E2E.origin}/koppel`);
   await page.getByLabel('Naam van dit apparaat').fill('Ontkoppeltest');

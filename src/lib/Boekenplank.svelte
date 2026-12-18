@@ -1,8 +1,12 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import { copy } from '../i18n/nl.ts';
+  import { gebruikTaal } from '../i18n/context.ts';
+  import { teksten } from '../i18n/taal.ts';
   import BoekVerwijderen from './BoekVerwijderen.svelte';
   import { GENRES, omslagTint, type Plankboek } from './plank.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let {
     boeken,
@@ -17,7 +21,7 @@
     meerOpen: boolean;
     onverwijderd: (boek: Plankboek) => Promise<void>;
   } = $props();
-  const tekst = copy.bibliotheek.plank;
+  const tekst = $derived(copy.bibliotheek.plank);
   const velden = ['taal', 'genre', 'auteur', 'status'] as const;
   type Veld = (typeof velden)[number];
   const leeg = () => ({ taal: null, genre: null, auteur: null, status: null });
@@ -51,7 +55,7 @@
   $effect(() => {
     if (meerOpen) return () => (verwijderen = false);
   });
-  const talen = new Intl.DisplayNames('nl', { type: 'language' });
+  const talen = $derived(new Intl.DisplayNames(taal.lees(), { type: 'language' }));
   onMount(() => {
     try {
       lijst = localStorage.getItem(weergavesleutel) === 'lijst';
@@ -84,7 +88,7 @@
     if (veld === 'genre') return GENRES;
     if (veld === 'status') return ['ongelezen', 'bezig', 'gelezen'];
     return Array.from(new Set(boeken.map((b) => b[veld]))).sort((a, b) =>
-      label(veld, a).localeCompare(label(veld, b), 'nl'),
+      label(veld, a).localeCompare(label(veld, b), taal.lees()),
     );
   }
 </script>
@@ -176,10 +180,13 @@
               value={boek.fractie}
               aria-label={copy.bibliotheek.gelezen(copy.procent(boek.fractie))}
             ></progress>{/if}
-          <small>
-            {tekst[boek.status]}{boek.fractie === null
-              ? ''
-              : ' · ' + copy.bibliotheek.gelezen(copy.procent(boek.fractie))}
+          <small class="boekstatus">
+            <span>
+              {tekst[boek.status]}{boek.fractie === null
+                ? ''
+                : ' · ' + copy.bibliotheek.gelezen(copy.procent(boek.fractie))}
+            </span>
+            <span class="bestemming" aria-hidden="true">›</span>
           </small>
         </span>
       </a>
@@ -398,6 +405,17 @@
     width: 100%;
     height: 0.3rem;
     accent-color: var(--color-primary);
+  }
+  .boekstatus {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .bestemming {
+    flex: none;
+    font-size: 1.25em;
+    line-height: 1;
   }
   small {
     color: var(--color-ink-soft);

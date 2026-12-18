@@ -222,6 +222,8 @@ export const MIGRATIES: readonly string[] = [
   CREATE UNIQUE INDEX inhoudtaken_open ON inhoudtaken (boek_id)
     WHERE status IN ('wachtend', 'bezig');
   `,
+  // 13 (LZ-87): retain the language used to ask a question across restarts.
+  `ALTER TABLE vraagtaken ADD COLUMN taal TEXT NOT NULL DEFAULT 'nl' CHECK (taal IN ('nl', 'en'));`,
 ];
 
 export const SCHEMA_VERSIE = MIGRATIES.length;

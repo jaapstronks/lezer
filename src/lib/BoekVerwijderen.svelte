@@ -3,10 +3,14 @@
   // the first words of their title, and what is in it, asked of the server at this moment.
   // Deleting is not queued: without a connection nothing happens and the dialog says so.
   import { onMount } from 'svelte';
-  import { copy } from '../i18n/nl.ts';
+  import { gebruikTaal } from '../i18n/context.ts';
+  import { teksten } from '../i18n/taal.ts';
   import { LezerFout, vraag } from './api.ts';
   import { synchroniseer } from './offline/lokaal.ts';
   import type { Plankboek } from './plank.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let {
     boek,
@@ -17,7 +21,7 @@
     onverwijderd: (boek: Plankboek) => Promise<void>;
     onsluit: () => void;
   } = $props();
-  const tekst = copy.bibliotheek.verwijderen;
+  const tekst = $derived(copy.bibliotheek.verwijderen);
   let venster: HTMLDialogElement | undefined = $state();
   let kop: HTMLHeadingElement | undefined = $state();
   let aantal = $state<{ markeringen: number; bladwijzers: number } | null>(null);

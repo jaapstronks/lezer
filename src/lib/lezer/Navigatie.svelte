@@ -20,7 +20,8 @@
   // beside it with their number, and the branch being read starts open. With a contents of our
   // own (`eigen`) marks and bookmarks are grouped under their own heading, not per file.
   import { onMount, tick } from 'svelte';
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
   import { KLEUREN } from '../kleuren.ts';
   import Greep from './Greep.svelte';
   import KopieerKnop from './KopieerKnop.svelte';
@@ -41,6 +42,9 @@
     type InhoudItem,
     type Plaatsbaar,
   } from './navigatie.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   type Tab = 'inhoud' | 'markeringen' | 'bladwijzers';
 

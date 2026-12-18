@@ -6,7 +6,7 @@
 // the EPUB's contents stays.
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { fouten } from '../../../i18n/nl.ts';
+import { fouten } from '../taal.ts';
 import { hex } from '../auth.ts';
 import { config } from '../config.ts';
 import { db, nu, transactie } from '../db.ts';

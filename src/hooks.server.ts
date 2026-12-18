@@ -7,7 +7,8 @@
 // with the device cookie needs our own Origin on every route, inside /api and out (LZ-17).
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { fouten } from './i18n/nl.ts';
+import { fouten, verzoekTaal } from './lib/server/taal.ts';
+import { isTaal, voorkeur, TAAL_COOKIE } from './i18n/taal.ts';
 import { bepaalHouder, COOKIE, type Houder } from './lib/server/auth.ts';
 import { config } from './lib/server/config.ts';
 import { db } from './lib/server/db.ts';
@@ -103,7 +104,29 @@ function dicht(antwoord: Response): Response {
   return antwoord;
 }
 
-export const handle: Handle = async (invoer) => dicht(await behandel(invoer));
+export const handle: Handle = async (invoer) => {
+  const { event } = invoer;
+  const header = event.request.headers.get('x-lezer-taal');
+  // The optional presentation preference does not affect the holder or permissions.
+  const taal = isTaal(header) ? header : 'nl';
+  return verzoekTaal.run(taal, async () => dicht(await behandel(invoer)));
+};
+
+function paginaAntwoord(
+  event: Parameters<Handle>[0]['event'],
+  resolve: Parameters<Handle>[0]['resolve'],
+) {
+  const taal = voorkeur(
+    event.cookies.get(TAAL_COOKIE),
+    event.locals.houder?.soort === 'apparaat',
+    event.request.headers.get('accept-language') ?? '',
+  );
+  return verzoekTaal.run(taal, () =>
+    resolve(event, {
+      transformPageChunk: ({ html }) => html.replace('<html lang="nl">', `<html lang="${taal}">`),
+    }),
+  );
+}
 
 const behandel: Handle = async ({ event, resolve }) => {
   // A remote function call names its page in x-sveltekit-pathname, and SvelteKit takes event.url
@@ -137,7 +160,7 @@ const behandel: Handle = async ({ event, resolve }) => {
         return new Response(null, { status: 303, headers: { location: naar } });
       redirect(303, naar);
     }
-    return resolve(event);
+    return paginaAntwoord(event, resolve);
   }
   try {
     if (!OPEN.has(pad)) {

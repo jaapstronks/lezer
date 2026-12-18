@@ -12,7 +12,8 @@
     type Boekwijziging,
     type Genre,
   } from '../plank.ts';
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
   import {
     GROOTTES,
     KLEURSTELLINGEN,
@@ -26,6 +27,9 @@
     type Marges,
     type Regelafstand,
   } from './leesinstellingen.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let {
     instellingen,
@@ -45,8 +49,8 @@
     onsluit: () => void;
   } = $props();
 
-  const planktekst = copy.bibliotheek.plank;
-  const boektekst = copy.weergave.boek;
+  const planktekst = $derived(copy.bibliotheek.plank);
+  const boektekst = $derived(copy.weergave.boek);
 
   let kop: HTMLElement | undefined = $state();
   onMount(() => kop?.focus());

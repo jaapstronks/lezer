@@ -115,7 +115,7 @@ JSON in en uit, behalve upload (`application/epub+zip`) en het EPUB-bestand zelf
 | 500 | `intern` (geen stacktrace, geen paden) |
 | 502 | `opzoeken_mislukt` (`/api/opzoeken`: `claude` gaf geen bruikbaar antwoord; `details.reden` `timeout` of `mislukt`) |
 
-`bericht` is Nederlands en zegt wat de afnemer nu moet doen; een agent leest hem letterlijk.
+`bericht` zegt wat de afnemer nu moet doen; een agent leest hem letterlijk. De browser stuurt `X-Lezer-Taal: nl|en` mee voor de taal van de melding en Opzoeken. Zonder deze header blijft de API Nederlands. Codes, velden en routes veranderen niet.
 
 ## Grenzen
 

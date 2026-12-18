@@ -5,7 +5,11 @@
   // flick points to. A button with a visible name and `aria-expanded`, so the keyboard and
   // VoiceOver switch it too. Only the grip catches the drag: the list or thread below scrolls
   // as before. Hidden on a wide screen, where the panels are columns.
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let {
     vol = $bindable(false),

@@ -8,6 +8,7 @@ A self-hosted EPUB reader that agents can operate. Read in the browser on a Mac,
 
 - A library of DRM-free EPUB files with search across all books, and reading positions per device.
 - Highlights with notes and threads, anchored on the quote as well as on an EPUB CFI, so an agent never needs to know a position.
+- English and Dutch interface, with a language choice per device from pairing and Settings.
 - Offline reading: books you opened stay on the device, and highlights made offline are sent later.
 - A CLI and an MCP server with the same operations: read, search, highlight, answer, and send the open reader to a passage.
 - Optional, with the `claude` command line tool on the server: ask a question at a highlight, look up a word, and have an agent build a table of contents for a book without one. Those agents only get the tools of this reader, for that one book.

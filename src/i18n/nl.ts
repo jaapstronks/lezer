@@ -1,8 +1,9 @@
 const boekenlijst = new Intl.ListFormat('nl');
 
-// All UI copy lives here (house style: never in components). No route i18n until needed.
+// All UI copy lives here (house style: never in components). The English dictionary has the same typed shape.
 export const copy = {
   title: 'Lezer',
+  taal: { titel: 'Taal', uitleg: 'Geldt direct op dit apparaat.' },
   procent: (fractie: number) => `${Math.round(fractie * 100)}%`,
   bibliotheek: {
     titel: 'Bibliotheek',

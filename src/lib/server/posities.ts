@@ -1,6 +1,6 @@
 // Reading position per device and book (docs/reference/datamodel.md § posities). Only a paired
 // device has one; the reader offers "verder waar je was" from the newest one of another device.
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { GRENZEN } from '../grenzen.ts';
 import type { Houder } from './auth.ts';
 import { klokVan, tijdVeld } from './annotaties.ts';

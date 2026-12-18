@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { setContext } from 'svelte';
+  import { onMount, setContext } from 'svelte';
+  import { TAAL_CONTEXT, type TaalContext } from '../i18n/context.ts';
+  import { bewaarTaal, leesTaal, type Taal } from '../i18n/taal.ts';
   import { AI_CONTEXT, type AiBeschikbaarheid } from '../lib/ai.ts';
   import { vraag } from '../lib/api.ts';
   import '../app.css';
@@ -10,6 +12,21 @@
   import { houdLive } from '../lib/live.ts';
   import { houdBij } from '../lib/offline/lokaal.ts';
   let { children, data } = $props();
+  let gekozen = $state<Taal>();
+  const taal = $derived(gekozen ?? data.taal);
+  const taalContext: TaalContext = {
+    lees: () => taal,
+    kies: (keuze) => {
+      gekozen = keuze;
+      bewaarTaal(keuze);
+    },
+  };
+  setContext(TAAL_CONTEXT, taalContext);
+  onMount(() => {
+    gekozen = leesTaal() ?? data.taal;
+    document.documentElement.lang = gekozen;
+    if (page.url.pathname !== '/koppel') bewaarTaal(gekozen);
+  });
   let actueel = $state<AiBeschikbaarheid>();
   setContext(AI_CONTEXT, () => actueel ?? data.ai);
 

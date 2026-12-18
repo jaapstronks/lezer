@@ -23,6 +23,7 @@ async function bewijs(page: Page, naam: string, inBeeld?: string) {
 
 test('koppel en apparaten', async ({ browser, page }) => {
   const leeg = await browser.newContext({
+    locale: 'nl-NL',
     storageState: { cookies: [], origins: [] },
     viewport: { width: 320, height: 640 },
   });

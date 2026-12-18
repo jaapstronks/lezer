@@ -2,7 +2,11 @@
   // Copies a link (LZ-44): a mark from the panel, a place from the navigation panel. The button
   // says "Gekopieerd" for two seconds, and a status line says it to a screen reader. Copying
   // needs a secure context and a tap, which the reader has (https, a click).
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let { tekst, label }: { tekst: () => string; label: string } = $props();
 

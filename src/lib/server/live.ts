@@ -6,7 +6,7 @@
 // The reader keeps its connection only while the page is visible (src/lib/live.ts), so "the
 // most recent connection" is the device Jaap last looked at. No database access here: db.ts
 // imports this module to report writes.
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { GRENZEN } from '../grenzen.ts';
 import { ApiFout, ongeldig } from './http.ts';
 

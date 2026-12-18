@@ -8,7 +8,10 @@ import { E2E } from './omgeving.ts';
 test('without a paired device every page leads to /koppel, and pairing goes back to where you were going', async ({
   browser,
 }) => {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({
+    locale: 'nl-NL',
+    storageState: { cookies: [], origins: [] },
+  });
   const page = await context.newPage();
   await page.goto(`${E2E.origin}/`);
   await expect(page).toHaveURL(/\/koppel$/);
@@ -31,7 +34,10 @@ test('without a cookie the hook closes every route but /koppel and /health, not 
 }) => {
   // LZ-11: the hook demands the device, not each page. The PWA's own files are served before
   // the hook (adapter-node), so /koppel, the offline page and a fresh install still work.
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({
+    locale: 'nl-NL',
+    storageState: { cookies: [], origins: [] },
+  });
   const haal = (pad: string) => context.request.get(pad, { maxRedirects: 0 });
   for (const pad of [
     '/koppel',
@@ -77,7 +83,10 @@ test('without a cookie the hook closes every route but /koppel and /health, not 
 test('a name typed before the page comes alive is not replaced by the default name', async ({
   browser,
 }) => {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({
+    locale: 'nl-NL',
+    storageState: { cookies: [], origins: [] },
+  });
   const page = await context.newPage();
   // The app's code arrives late, as on a slow connection: the server-rendered form is there
   // first, and the name is typed before onMount sets its default (LZ-12).

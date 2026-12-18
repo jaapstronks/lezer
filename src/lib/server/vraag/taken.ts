@@ -4,7 +4,8 @@
 // when an answer to it stands in the thread, otherwise `fout` with a message in the thread that
 // says so in plain words. Synchronous on purpose, like every write here: nothing interleaves.
 import { randomBytes, randomUUID } from 'node:crypto';
-import { fouten, vraagCopy } from '../../../i18n/nl.ts';
+import { actueleTaal, fouten } from '../taal.ts';
+import { teksten, type Taal } from '../../../i18n/taal.ts';
 import { posities, vouw, vouwMetKaart } from '../../anker.ts';
 import { GRENZEN } from '../../grenzen.ts';
 import type { Vraagmodel } from '../../vraagmodel.ts';
@@ -24,6 +25,7 @@ export interface Taak {
   boek_id: string;
   status: Status;
   model: Vraagmodel;
+  taal: Taal;
   pogingen: number;
   antwoorden: number;
   reden: Reden | null;
@@ -32,7 +34,7 @@ export interface Taak {
   klaar_op: string | null;
 }
 
-const KOLOMMEN = `id, annotatie_id, boek_id, status, model, pogingen, antwoorden, reden, gemaakt_op,
+const KOLOMMEN = `id, annotatie_id, boek_id, status, model, taal, pogingen, antwoorden, reden, gemaakt_op,
   gestart_op, klaar_op`;
 
 export function taak(id: string): Taak | undefined {
@@ -138,7 +140,7 @@ export function sluit(
         annotatie_id: t.annotatie_id,
         soort: 'fout',
         auteur: 'lezer',
-        tekst: vraagCopy.fout[echt],
+        tekst: teksten[t.taal].vraagCopy.fout[echt],
         vraag_id: taakId,
       });
     return { status: 'fout' as const, reden: echt };
@@ -163,8 +165,8 @@ export function opnieuw(taakId: string): Taak {
       });
     if (t.status !== 'fout') return;
     d.prepare(
-      "UPDATE vraagtaken SET status = 'wachtend', pogingen = 0, reden = NULL, gestart_op = NULL, klaar_op = NULL WHERE id = ?",
-    ).run(taakId);
+      "UPDATE vraagtaken SET status = 'wachtend', pogingen = 0, reden = NULL, gestart_op = NULL, klaar_op = NULL, taal = ? WHERE id = ?",
+    ).run(actueleTaal(), taakId);
     const tijd = nu();
     const weg = d
       .prepare(

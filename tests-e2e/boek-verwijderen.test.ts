@@ -64,7 +64,11 @@ test('een boek verwijderen: de volledige titel, wat erin staat, annuleren en weg
     .toBuffer();
   const weg = await importeer(request, `${LANG} dia's ${info.project.name}`, omslag);
   const blijft = await importeer(request, `${LANG} diaspeler ${info.project.name}`);
-  const ander = await browser.newContext({ storageState: undefined, baseURL: E2E.origin });
+  const ander = await browser.newContext({
+    locale: 'nl-NL',
+    storageState: undefined,
+    baseURL: E2E.origin,
+  });
   try {
     // A mark by the agent and a bookmark by this device.
     const mark = await request.post('/api/annotaties', {

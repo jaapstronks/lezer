@@ -1,9 +1,14 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import Taalkeuze from '../../lib/Taalkeuze.svelte';
   import { onMount } from 'svelte';
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
   import { LezerFout, vraag } from '../../lib/api.ts';
   import { wisLokaal } from '../../lib/offline/lokaal.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let { data } = $props();
 
@@ -50,6 +55,7 @@
     fout = '';
     try {
       await vraag('/api/koppel', { methode: 'POST', json: { token, naam } });
+      taal.kies(taal.lees());
       await goto(data.terug ?? '/', { invalidateAll: true });
     } catch (e) {
       fout = e instanceof LezerFout ? e.message : copy.netwerk;
@@ -65,6 +71,7 @@
 
 <main class="shell">
   <h1>{copy.koppel.titel}</h1>
+  <Taalkeuze />
   <p class="subtle">{copy.koppel.uitleg}</p>
   <form onsubmit={koppel}>
     <label for="naam">{copy.koppel.naam}</label>

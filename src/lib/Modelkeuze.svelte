@@ -1,8 +1,12 @@
 <script lang="ts" generics="M extends string">
   // One model setting in Instellingen (LZ-60, LZ-62): a radio group with the option that follows
   // the server first, and Opslaan. It applies to every device once saved.
-  import { copy } from '../i18n/nl.ts';
+  import { gebruikTaal } from '../i18n/context.ts';
+  import { teksten } from '../i18n/taal.ts';
   import { LezerFout, vraag } from './api.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   interface Instelling {
     model: M;

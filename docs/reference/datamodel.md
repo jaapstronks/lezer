@@ -139,6 +139,7 @@ Migratie 4 (LZ-6). Eén taak per vraag, gemaakt in dezelfde transactie als het `
 | `gemaakt_op`, `gestart_op`, `klaar_op` | text |  |
 | `volgnr` | integer unique | migratie 5 (LZ-16): volgorde van stellen, `MAX + 1` in dezelfde transactie; de wachtrij pakt de laagste `wachtend`. Niet `gemaakt_op` (twee vragen in één milliseconde) en niet de impliciete `rowid` (die mag `VACUUM INTO` hernummeren) |
 | `model` | text | migratie 8: de vraagmodelkeuze bij het opslaan van het vraagbericht. Bestaande taken krijgen `standaard`. Bij hervatten of opnieuw vragen blijft de eerder opgeslagen keuze gelden. |
+| `taal` | text | migratie 13: de interfacetaal bij de vraag of het opnieuw vragen, voor de foutmelding en push. Bestaande taken krijgen Nederlands. |
 
 Vraagtaken zijn serverintern en gaan niet mee in sync; de client ziet de stand aan de draad (een `antwoord` of een `fout`).
 

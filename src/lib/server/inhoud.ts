@@ -2,7 +2,7 @@
 // EPUB's stays in `boeken.inhoud`; this one, when set, goes before it everywhere. An agent sends
 // headings in reading order, each with a level and the words of its place; the server anchors
 // them with the code that anchors a mark, and takes the whole list or none of it.
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { vouw, type Citaat } from '../anker.ts';
 import { GRENZEN } from '../grenzen.ts';
 import { collapse, compare } from '../vendor/foliate-js/epubcfi.js';

@@ -1,7 +1,7 @@
 // The reader's own client of the Lezer API (LZ-5): same origin, the device cookie travels along,
 // and the browser sends Origin on writes (CSRF check in hooks.server.ts). Errors carry the
-// server's Dutch `bericht`, which says what to do next.
-import { copy } from '../i18n/nl.ts';
+// server's localized `bericht`, which says what to do next.
+import { clientTaal, teksten } from '../i18n/taal.ts';
 
 export class LezerFout extends Error {
   readonly status: number;
@@ -19,7 +19,9 @@ export async function vraag<T>(
   pad: string,
   opties: { methode?: string; json?: unknown; body?: BodyInit; type?: string } = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {};
+  const taal = clientTaal();
+  const copy = teksten[taal].copy;
+  const headers: Record<string, string> = { 'X-Lezer-Taal': taal };
   let body = opties.body;
   if (opties.json !== undefined) {
     headers['Content-Type'] = 'application/json';

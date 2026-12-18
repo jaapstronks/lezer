@@ -8,7 +8,8 @@
   import { invalidate, replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { getContext, onMount, tick } from 'svelte';
-  import { copy } from '../../../i18n/nl.ts';
+  import { gebruikTaal } from '../../../i18n/context.ts';
+  import { teksten } from '../../../i18n/taal.ts';
   import { rangeVoorZoekanker } from '../../../lib/anker.ts';
   import { collapse } from '../../../lib/vendor/foliate-js/epubcfi.js';
   import { LezerFout, vraag } from '../../../lib/api.ts';
@@ -87,6 +88,9 @@
   import type { VoetnootRender } from '../../../lib/vendor/foliate-js/footnotes.js';
   import type { Overlayer } from '../../../lib/vendor/foliate-js/overlayer.js';
   import type { Locatie, View } from '../../../lib/vendor/foliate-js/view.js';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let { data } = $props();
   const ai = getContext<() => AiBeschikbaarheid>(AI_CONTEXT);
@@ -1318,8 +1322,8 @@
     </button>
   </header>
 
-  {#if syncTekst(sync)}
-    <p class="sync subtle" role="status">{syncTekst(sync)}</p>
+  {#if syncTekst(sync, copy)}
+    <p class="sync subtle" role="status">{syncTekst(sync, copy)}</p>
   {/if}
 
   {#if verder}

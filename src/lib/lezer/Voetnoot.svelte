@@ -6,9 +6,13 @@
   // settings (LZ-20). A sheet at the bottom on a narrow screen, a card on a wide one, like
   // Weergave.svelte; the book stays in view.
   import { onMount } from 'svelte';
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
   import { FAMILIES, REGELAFSTANDEN, type Leesinstellingen } from './leesinstellingen.ts';
   import type { NootAlinea, NootSoort } from './voetnoot.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let {
     soort,

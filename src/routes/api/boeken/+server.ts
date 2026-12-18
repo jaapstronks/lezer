@@ -1,4 +1,4 @@
-import { fouten } from '../../../i18n/nl.ts';
+import { fouten } from '../../../lib/server/taal.ts';
 import { GRENZEN } from '../../../lib/grenzen.ts';
 import { boekenLijst, boekVoorApi } from '../../../lib/server/boeken.ts';
 import { ApiFout, api, json, leesBytes, vereis } from '../../../lib/server/http.ts';

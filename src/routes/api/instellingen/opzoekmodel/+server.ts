@@ -1,5 +1,5 @@
 import { config } from '../../../../lib/server/config.ts';
-import { fouten } from '../../../../i18n/nl.ts';
+import { fouten } from '../../../../lib/server/taal.ts';
 import { GRENZEN } from '../../../../lib/grenzen.ts';
 import { isOpzoekmodel, OPZOEKMODELLEN } from '../../../../lib/opzoekmodel.ts';
 import { ApiFout, api, json, leesJson, ongeldig, vereis } from '../../../../lib/server/http.ts';

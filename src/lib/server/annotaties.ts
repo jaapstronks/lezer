@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { fouten } from '../../i18n/nl.ts';
+import { actueleTaal, fouten } from './taal.ts';
 import {
   documentSleutel,
   gevondenTot,
@@ -740,9 +740,9 @@ export function plaatsBericht(
     // A question starts a task in the same transaction: no question without its task.
     if (soort === 'vraag') {
       d.prepare(
-        `INSERT INTO vraagtaken (id, annotatie_id, boek_id, status, gemaakt_op, model, volgnr)
-         VALUES (?, ?, ?, 'wachtend', ?, ?, (SELECT COALESCE(MAX(volgnr), 0) + 1 FROM vraagtaken))`,
-      ).run(id, annotatieId, annotatie.boek_id, nu(), ingesteldVraagmodel(d));
+        `INSERT INTO vraagtaken (id, annotatie_id, boek_id, status, gemaakt_op, model, taal, volgnr)
+         VALUES (?, ?, ?, 'wachtend', ?, ?, ?, (SELECT COALESCE(MAX(volgnr), 0) + 1 FROM vraagtaken))`,
+      ).run(id, annotatieId, annotatie.boek_id, nu(), ingesteldVraagmodel(d), actueleTaal());
       vraag = true;
     }
     return [id, true];

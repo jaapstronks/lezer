@@ -2,7 +2,7 @@
 // Routes wrap their handler in api(): an ApiFout becomes its status and shape, anything else
 // becomes 500 `intern` without stack or paths, logged as one JSON line on stderr.
 import type { RequestEvent } from '@sveltejs/kit';
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import type { Houder } from './auth.ts';
 
 export type FoutCode =

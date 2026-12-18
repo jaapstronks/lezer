@@ -1,14 +1,20 @@
 <script lang="ts">
   import { goto, invalidateAll } from '$app/navigation';
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
   import { LezerFout, vraag } from '../../lib/api.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let { data } = $props();
   let zeker = $state<string | null>(null);
   let fout = $state('');
 
   const datum = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+    iso
+      ? new Date(iso).toLocaleString(taal.lees(), { dateStyle: 'medium', timeStyle: 'short' })
+      : '-';
 
   async function ontkoppel(id: string) {
     fout = '';

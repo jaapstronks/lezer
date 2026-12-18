@@ -8,8 +8,12 @@
   // Rows are list entries, not an action group; the heading bar and the field with its button
   // are action groups under the ui-action-layout gate (whole buttons wrap).
   import { onMount, tick } from 'svelte';
-  import { copy } from '../../i18n/nl.ts';
+  import { gebruikTaal } from '../../i18n/context.ts';
+  import { teksten } from '../../i18n/taal.ts';
   import { MAX_TREFFERS, perGroep, type Zoekstand } from './zoeken.ts';
+
+  const taal = gebruikTaal();
+  const copy = $derived(teksten[taal.lees()].copy);
 
   let {
     stand,

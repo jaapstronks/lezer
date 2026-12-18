@@ -4,7 +4,7 @@
 // the task runs and only for its book and thread). LZ-72 adds the contents task of an imported
 // book: a kind of its own, so a route that lets a question's task in does not let this one in.
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { GRENZEN } from '../grenzen.ts';
 import { config, digest } from './config.ts';
 import { db, nu } from './db.ts';

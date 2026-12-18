@@ -2,7 +2,7 @@
 // and deleting (a tombstone, docs/reference/datamodel.md § Sync).
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { zonderWitruimte } from '../anker.ts';
 import type { BibliotheekTreffer } from '../bibliotheekzoeken.ts';
 import { GRENZEN } from '../grenzen.ts';

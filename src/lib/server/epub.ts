@@ -8,7 +8,7 @@
 import sharp from 'sharp';
 import { genreVan, type Genre } from '../plank.ts';
 import { JSDOM } from 'jsdom';
-import { fouten } from '../../i18n/nl.ts';
+import { fouten } from './taal.ts';
 import { leesbareTekst } from '../anker.ts';
 import { GRENZEN } from '../grenzen.ts';
 import type { EPUB as EpubKlasse, TocItem } from '../vendor/foliate-js/epub.js';

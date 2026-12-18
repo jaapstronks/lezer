@@ -18,7 +18,8 @@
     "format:check": "prettier --check .",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "verify": "npm run format:check && npm run test && npm run check && npm run build",
-    "e2e": "playwright test && LEZER_E2E_AI=uit playwright test"
+    "e2e": "playwright test && LEZER_E2E_AI=uit playwright test",
+    "proef:local": "node scripts/proef-local.ts"
   },
   "imports": {
     "#lib/*": "./src/lib/*.ts"

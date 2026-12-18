@@ -2,7 +2,8 @@
 //   node scripts/maak-fixture.ts .scratch/proefboek.epub
 // With --slechte-inhoud a longer book whose contents names only the title page, so an import
 // starts the agent that sets one (LZ-72); it should find the five chapters.
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { maakEpub, type FixtureOpties } from '../tests/helpers/epub.ts';
 
 const TITELS = ['De aankomst', 'Een brief', 'Het huis aan de dijk', 'De buurman', 'Terug naar zee'];
@@ -25,5 +26,6 @@ if (!pad) {
   console.error('Gebruik: node scripts/maak-fixture.ts <uit.epub> [--slechte-inhoud]');
   process.exit(1);
 }
+await mkdir(dirname(pad), { recursive: true });
 await writeFile(pad, await maakEpub(process.argv[3] === '--slechte-inhoud' ? slechteInhoud() : {}));
 console.log(pad);

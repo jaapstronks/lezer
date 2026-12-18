@@ -41,6 +41,9 @@ jobs:
         run: npx playwright install --with-deps webkit
       - if: steps.omvang.outputs.alles == 'true'
         run: npm run e2e
+      # The quickstart needs a fresh checkout without a local configuration or library.
+      - if: steps.omvang.outputs.alles == 'true'
+        run: npm run proef:local
       # A red e2e run keeps its traces (synthetic test books only), so a failure can be read
       # instead of guessed at (LZ-12).
       - if: failure()

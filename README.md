@@ -2,7 +2,7 @@
 
 A self-hosted EPUB reader that agents can operate. Read in the browser on a Mac, iPhone or iPad, with sync through your own server. An agent (Claude Code, Codex or anything that speaks MCP) can read along, mark passages with notes, and answer a question you ask at a highlight; the answer appears in the thread of that highlight.
 
-**Status: a personal project in daily use, made public as it is.** It has one user per server. The interface and the reference documentation are in Dutch; code comments are in English. Issues and pull requests are welcome, but there is no support promise.
+**Status: a personal project in daily use, made public as it is.** It has one user per server. The interface is in English and Dutch, the reference documentation is in Dutch, and code comments are in English. Issues and pull requests are welcome, but there is no support promise.
 
 ## What it does
 
@@ -17,21 +17,32 @@ The design is in [`docs/reference/architecture.md`](docs/reference/architecture.
 
 ## Run it locally
 
-Node 22.18 or newer.
+Node 22.18 or newer. No model or AI account is needed for this recipe.
 
 ```sh
 npm ci
-cp .env.example .env    # fill in LEZER_AGENT_TOKEN and LEZER_PAIR_TOKEN (openssl rand -base64 32)
-npm run dev             # http://127.0.0.1:5173, pair the browser with LEZER_PAIR_TOKEN
-npm run verify          # format, unit tests, types, build
-npm run e2e             # the reader in WebKit, after a build (once: npx playwright install webkit)
+node scripts/setup-local.ts
+node scripts/maak-fixture.ts .scratch/proefboek.epub
+npm run dev
 ```
 
-The CLI is a client of the HTTP API:
+Open <http://127.0.0.1:5191> in your browser. Open the local `.env` file and copy the value of `LEZER_PAIR_TOKEN` into the pairing form. Give the device a name and pair it. Choose **Add book** and select `.scratch/proefboek.epub` from the checkout (or any DRM-free EPUB). Open the book, select a sentence and choose **Highlight**. Stop the server with Ctrl+C and run `npm run dev` again to continue reading. Both the configuration and the library survive a restart.
+
+The setup script creates `.env` with two distinct local tokens. Running it again keeps existing values. Keep `.env` private. `LEZER_AGENT_TOKEN` is for authorised CLI and MCP clients. If you change the development port in `.env`, update `ORIGIN` accordingly and use the new address in your browser.
+
+### Development and agent clients
 
 ```sh
-export LEZER_URL=http://127.0.0.1:5173 LEZER_TOKEN=<LEZER_AGENT_TOKEN from .env>
-node scripts/maak-fixture.ts .scratch/proefboek.epub
+npm run verify          # format, unit tests, types, build
+npx playwright install webkit
+npm run e2e             # the reader in WebKit, after a build
+```
+
+In a fresh disposable checkout after `npm ci` and the WebKit installation, `npm run proef:local` checks the quickstart through a restart. It creates a local `.env`, a test book and a library in that checkout.
+
+The CLI is a client of the HTTP API. Set `LEZER_URL` to the server address and `LEZER_TOKEN` to the value of `LEZER_AGENT_TOKEN` from `.env` in your local shell. Then, for example:
+
+```sh
 node src/cli.ts import .scratch/proefboek.epub
 node src/cli.ts lees Proefboek --sectie 1 --lengte 500
 claude mcp add lezer -e LEZER_URL -e LEZER_TOKEN -- node "$PWD/src/cli.ts" mcp

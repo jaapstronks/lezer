@@ -121,9 +121,11 @@ function paginaAntwoord(
     event.locals.houder?.soort === 'apparaat',
     event.request.headers.get('accept-language') ?? '',
   );
-  return resolve(event, {
-    transformPageChunk: ({ html }) => html.replace('<html lang="nl">', `<html lang="${taal}">`),
-  });
+  return verzoekTaal.run(taal, () =>
+    resolve(event, {
+      transformPageChunk: ({ html }) => html.replace('<html lang="nl">', `<html lang="${taal}">`),
+    }),
+  );
 }
 
 const behandel: Handle = async ({ event, resolve }) => {

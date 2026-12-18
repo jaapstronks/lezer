@@ -1,4 +1,4 @@
-// Request-local language for API error messages; CLI and background workers keep Dutch.
+// Request-local language for server error messages; CLI and background workers keep Dutch.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { teksten, type Taal } from '../../i18n/taal.ts';
 

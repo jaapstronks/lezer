@@ -1,8 +1,52 @@
 import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { maakEpub } from '../tests/helpers/epub.ts';
-import { teksten } from '../src/i18n/taal.ts';
+import { TAAL_COOKIE, teksten } from '../src/i18n/taal.ts';
 import { bewijsPad, boekFrame, controleerActies, selecteer, toonBalken } from './hulp.ts';
 import { E2E } from './omgeving.ts';
+
+test('a missing book returns a 404 in the paired device language', async ({
+  page,
+  context,
+}, info) => {
+  const taal = info.project.name === 'webkit-iphone' ? 'nl' : 'en';
+  const id = randomUUID();
+  const pad = `/boek/${id}`;
+  const bericht = teksten[taal].fouten.boekNietGevonden;
+  await context.addCookies([{ name: TAAL_COOKIE, value: taal, url: E2E.origin }]);
+
+  const rechtstreeks = await page.goto(pad);
+  expect(rechtstreeks?.status()).toBe(404);
+  await expect(page.locator('html')).toHaveAttribute('lang', taal);
+  await expect(page.getByText(bericht, { exact: true })).toBeVisible();
+
+  await page.goto('/');
+  const tegel = page.locator('a[href^="/boek/"]').first();
+  // Simulate a stale library link to a book that has already been removed.
+  await tegel.evaluate((link, pad) => link.setAttribute('href', pad), pad);
+  const navigatie = page.waitForResponse(
+    (res) => res.url() === E2E.origin + pad && res.request().isNavigationRequest(),
+  );
+  await tegel.click();
+  expect((await navigatie).status()).toBe(404);
+  await expect(page.locator('html')).toHaveAttribute('lang', taal);
+  await expect(page.getByText(bericht, { exact: true })).toBeVisible();
+
+  // API requests still use the language header, with Dutch as the default.
+  const apiPad = `/api/boeken/${id}`;
+  for (const header of [undefined, 'en'] as const) {
+    const res = await page.request.get(apiPad, {
+      headers: header ? { 'x-lezer-taal': header } : {},
+    });
+    expect(res.status()).toBe(404);
+    expect(await res.json()).toEqual({
+      fout: {
+        code: 'niet_gevonden',
+        bericht: teksten[header ?? 'nl'].fouten.boekNietGevonden,
+      },
+    });
+  }
+});
 
 test('pair, import, highlight, and reopen offline in the device language', async ({
   browser,

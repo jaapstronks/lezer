@@ -21,6 +21,7 @@ import { isKleur, STANDAARD_KLEUR, type Kleur } from '../kleuren.ts';
 import { compare, fromRange, joinIndir } from '../vendor/foliate-js/epubcfi.js';
 import type { Houder } from './auth.ts';
 import { boekBestand, vereisBoek } from './boeken.ts';
+import { config } from './config.ts';
 import { db, nu, transactie, volgendeSeq } from './db.ts';
 import { sectieDocument } from './epub.ts';
 import { ApiFout, ongeldig } from './http.ts';
@@ -712,7 +713,10 @@ export function plaatsBericht(
         'SELECT id, soort, vraag_id FROM berichten WHERE annotatie_id = ? AND verwijderd_op IS NULL ORDER BY volgnr',
       )
       .all(annotatieId) as Pick<Bericht, 'id' | 'soort' | 'vraag_id'>[];
-    const soort = soortVoor(houder, invoer.soort, heeftOpenVraag(draad));
+    const gevraagd = soortVoor(houder, invoer.soort, heeftOpenVraag(draad));
+    // Older (possibly offline) clients can still send a question. Save its text as a note
+    // without making a task; the canonical response replaces the client's queued message.
+    const soort = gevraagd === 'vraag' && !config().modellen.vraag ? 'reactie' : gevraagd;
     // A task answers its own question, at most GRENZEN.taakBerichten times (agent-tools.md
     // § Vraagflow); a retry with the same id came back above and does not count.
     if (houder.soort === 'taak') {

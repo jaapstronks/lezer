@@ -111,7 +111,8 @@ function opties(extra: Partial<WerkerOpties> = {}): WerkerOpties {
   return {
     claude: resolve('tests/helpers/nep-claude.mjs'),
     codex: 'codex',
-    model: '',
+    model: 'opus',
+    inhoudModel: 'opus',
     node: process.execPath,
     cli: resolve('src/cli.ts'),
     interneUrl: brug.url,
@@ -337,7 +338,7 @@ test('the agent gets claude -p with only the lezer MCP of its task, and its answ
   const v = verslagVan(vraagTekst);
   const mcpPad = v.args[v.args.indexOf('--mcp-config') + 1];
   assert.ok(mcpPad.endsWith(`/vraag/${vraag}/mcp.json`), mcpPad);
-  assert.deepEqual(v.args, claudeArgumenten({ model: '' }, mcpPad));
+  assert.deepEqual(v.args, claudeArgumenten({ model: 'opus' }, mcpPad));
   for (const vlag of [
     '--restricted',
     '--strict-mcp-config',

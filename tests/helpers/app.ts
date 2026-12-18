@@ -116,6 +116,16 @@ const ROUTES: { id: string; patroon: RegExp; laad: () => Promise<Module> }[] = [
     laad: () => import('../../src/routes/api/zoek/+server.ts') as Promise<Module>,
   },
   {
+    id: '/api/plank',
+    patroon: /^\/api\/plank$/,
+    laad: () => import('../../src/routes/api/plank/+server.ts') as Promise<Module>,
+  },
+  {
+    id: '/api/ai',
+    patroon: /^\/api\/ai$/,
+    laad: () => import('../../src/routes/api/ai/+server.ts') as Promise<Module>,
+  },
+  {
     id: '/api/wie',
     patroon: /^\/api\/wie$/,
     laad: () => import('../../src/routes/api/wie/+server.ts') as Promise<Module>,
@@ -177,11 +187,20 @@ export interface Antwoord {
   gezetteCookies: Record<string, { waarde: string; opties: Record<string, unknown> }>;
 }
 
-export function startOmgeving(): { data: string; stop: () => void } {
+export function startOmgeving(
+  modellen: { vraag?: string; opzoeken?: string; inhoud?: string } = {
+    vraag: 'opus',
+    opzoeken: 'sonnet',
+    inhoud: 'opus',
+  },
+): { data: string; stop: () => void } {
   const data = mkdtempSync(join(tmpdir(), 'lezer-test-'));
   process.env.LEZER_DATA = data;
   process.env.LEZER_AGENT_TOKEN = AGENT_TOKEN;
   process.env.LEZER_PAIR_TOKEN = KOPPEL_TOKEN;
+  process.env.LEZER_VRAAG_MODEL = modellen.vraag ?? '';
+  process.env.LEZER_OPZOEK_MODEL = modellen.opzoeken ?? '';
+  process.env.LEZER_INHOUD_MODEL = modellen.inhoud ?? '';
   vergeetConfig();
   sluitDb();
   vergeetKoppelpogingen();

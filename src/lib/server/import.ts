@@ -5,6 +5,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { config } from './config.ts';
 import { boekenMap, db, nu, transactie, volgendeSeq } from './db.ts';
 import { leesEpub, type EpubGrenzen } from './epub.ts';
 import { boekMetId, type Boek } from './boeken.ts';
@@ -26,7 +27,7 @@ export async function importeer(bytes: Uint8Array, grenzen?: EpubGrenzen): Promi
 
   // Read before anything is written: an EPUB that fails here leaves no trace.
   const gelezen = await leesEpub(bytes, grenzen);
-  const aanleiding = beoordeelInhoud(gelezen);
+  const aanleiding = config().modellen.inhoud ? beoordeelInhoud(gelezen) : null;
 
   const pad = join(boekenMap(), `${sha256}.epub`);
   if (!existsSync(pad)) {

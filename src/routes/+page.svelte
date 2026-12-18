@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { invalidate, invalidateAll } from '$app/navigation';
-  import { tick } from 'svelte';
+  import { getContext, onMount, tick } from 'svelte';
+  import { AI_CONTEXT, type AiBeschikbaarheid } from '../lib/ai.ts';
   import { copy } from '../i18n/nl.ts';
   import { LezerFout, vraag } from '../lib/api.ts';
   import {
@@ -11,10 +11,23 @@
     type BibliotheekTreffer,
   } from '../lib/bibliotheekzoeken.ts';
   import { GRENZEN } from '../lib/grenzen.ts';
+  import { bijPlankWijziging } from '../lib/live.ts';
+  import type { Plankboek } from '../lib/plank.ts';
 
   import Boekenplank from '../lib/Boekenplank.svelte';
 
   let { data } = $props();
+  const ai = getContext<() => AiBeschikbaarheid>(AI_CONTEXT);
+  let actueleBoeken = $state<Plankboek[]>();
+  const boeken = $derived(actueleBoeken ?? data.boeken);
+  let plankNr = 0;
+  async function verversPlank() {
+    const nr = ++plankNr;
+    const uit = await vraag<{ boeken: Plankboek[] }>('/api/plank');
+    if (nr === plankNr) actueleBoeken = uit.boeken;
+  }
+  onMount(() => bijPlankWijziging(() => void verversPlank().catch(() => {})));
+
   let invoer: HTMLInputElement | undefined = $state();
   let status = $state('');
   let importfouten = $state<{ naam: string; bericht: string }[]>([]);
@@ -100,7 +113,7 @@
     if (zoekuitslag?.treffers)
       zoekuitslag.treffers = zoekuitslag.treffers.filter((t) => t.boek_id !== boek.id);
     try {
-      await invalidate('lezer:plank');
+      await verversPlank();
     } catch {
       verversfout = true;
     }
@@ -131,7 +144,7 @@
           });
         }
       }
-      await invalidateAll();
+      await verversPlank();
     } catch {
       verversfout = true;
     } finally {
@@ -152,7 +165,7 @@
   <title>{copy.title}</title>
 </svelte:head>
 
-<main class="shell" class:brede-bibliotheek={data.boeken.length > 0}>
+<main class="shell" class:brede-bibliotheek={boeken.length > 0}>
   <header class="kop">
     <h1>{copy.bibliotheek.titel}</h1>
     <div class="acties snel">
@@ -170,18 +183,13 @@
         class="knop"
         type="button"
         aria-expanded={meerOpen}
-        aria-controls={data.boeken.length ? 'bibliotheekbeheer plankopties' : 'bibliotheekbeheer'}
+        aria-controls={boeken.length ? 'bibliotheekbeheer plankopties' : 'bibliotheekbeheer'}
         onclick={wisselMeer}
       >
         {copy.bibliotheek.meer}
       </button>
     </div>
-    <div
-      id="bibliotheekbeheer"
-      class="acties beheer"
-      class:meerOpen
-      class:leeg={!data.boeken.length}
-    >
+    <div id="bibliotheekbeheer" class="acties beheer" class:meerOpen class:leeg={!boeken.length}>
       <label class="knop knop-primair toevoegen" class:bezig>
         {copy.bibliotheek.toevoegen}
         <input
@@ -193,7 +201,9 @@
           onchange={voegToe}
         />
       </label>
-      <a class="knop" href="/instellingen">{copy.instellingen.titel}</a>
+      {#if ai().vraag || ai().opzoeken}
+        <a class="knop" href="/instellingen">{copy.instellingen.titel}</a>
+      {/if}
       <a class="knop" href="/apparaten">{copy.bibliotheek.apparaten}</a>
     </div>
   </header>
@@ -277,18 +287,12 @@
     </section>
   {/snippet}
 
-  {#if data.boeken.length === 0}
+  {#if boeken.length === 0}
     <div class="lege-zoekbalk">{@render zoekveld()}</div>
     {@render zoekresultaten()}
     <p class="subtle">{copy.bibliotheek.leeg}</p>
   {:else}
-    <Boekenplank
-      boeken={data.boeken}
-      {zoekveld}
-      {zoekresultaten}
-      {meerOpen}
-      onverwijderd={naVerwijderen}
-    />
+    <Boekenplank {boeken} {zoekveld} {zoekresultaten} {meerOpen} onverwijderd={naVerwijderen} />
   {/if}
 </main>
 

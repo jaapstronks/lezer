@@ -4,6 +4,7 @@
 import { fouten } from '../../../i18n/nl.ts';
 import { GRENZEN } from '../../../lib/grenzen.ts';
 import { vereisBoek } from '../../../lib/server/boeken.ts';
+import { config } from '../../../lib/server/config.ts';
 import { ApiFout, api, json, leesJson, ongeldig, vereis } from '../../../lib/server/http.ts';
 import { ingesteldOpzoekmodel } from '../../../lib/server/opzoeken/instelling.ts';
 import { maakOpzoekprompt } from '../../../lib/server/opzoeken/prompt.ts';
@@ -39,6 +40,7 @@ function leesInvoer(invoer: unknown): Invoer {
 
 export const POST = api(async ({ locals, request }) => {
   vereis(locals, 'apparaat');
+  if (!config().modellen.opzoeken) throw new ApiFout('niet_toegestaan', fouten.aiUit);
   const invoer = leesInvoer(await leesJson(request, GRENZEN.jsonBytes));
   const boek = vereisBoek(invoer.boek);
   const sectie = boek.sectielijst.find((s) => s.idx === invoer.sectie);

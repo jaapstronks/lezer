@@ -16,6 +16,7 @@ import { GRENZEN } from '../../grenzen.ts';
 import { annotatieLink } from '../../links.ts';
 import { INHOUDTAAK_TOOLS, TAAK_TOOLS } from '../../tools.ts';
 import { INHOUDTAAK_NAAM, TAAK_NAAM } from '../auth.ts';
+import { leesModellen } from '../config.ts';
 import { gecontroleerdeClaude } from '../claude-controle.ts';
 import { maakInhoudprompt } from '../inhoudtaak/prompt.ts';
 import {
@@ -36,8 +37,10 @@ export interface WerkerOpties {
   /** The `claude` binary (LEZER_CLAUDE_BIN, or `claude` on PATH). */
   claude: string;
   codex: string;
-  /** LEZER_VRAAG_MODEL; empty is the CLI's default. */
+  /** Empty means that questions are disabled. */
   model: string;
+  /** Independent model for automatic contents; empty disables it. */
+  inhoudModel: string;
   /** Node and lezer's CLI, for the MCP server the agent starts. */
   node: string;
   cli: string;
@@ -67,10 +70,12 @@ export function optiesUitOmgeving(
   const map = runtimeMap(env, 'lezer-vraag', 'question worker task directories');
   const kind = procesOmgeving(env);
   const origin = env.ORIGIN ?? '';
+  const modellen = leesModellen(env);
   return {
     claude: claudeBin(env),
     codex: env.LEZER_CODEX_BIN || 'codex',
-    model: env.LEZER_VRAAG_MODEL ?? '',
+    model: modellen.vraag,
+    inhoudModel: modellen.inhoud,
     node: process.execPath,
     cli: resolve(env.LEZER_CLI || 'src/cli.ts'),
     interneUrl: env.LEZER_INTERNE_URL || (env.PORT ? `http://127.0.0.1:${env.PORT}` : origin),
@@ -117,7 +122,8 @@ export function claudeArgumenten(
     '--disable-slash-commands',
     '--output-format',
     'json',
-    ...(o.model ? ['--model', o.model] : []),
+    '--model',
+    o.model,
   ];
 }
 
@@ -134,6 +140,7 @@ export function controleerVraagClaude(
   model = o.model,
   soort: Soort = 'vraag',
 ): Promise<string | null> {
+  if (!(soort === 'vraag' ? o.model : o.inhoudModel) || !model) return Promise.resolve(null);
   return gecontroleerdeClaude(o, {
     functie: soort,
     model,
@@ -178,6 +185,10 @@ async function draaiClaude(
 
 /** Runs the agent of one task to the end; the outcome is what the thread says afterwards. */
 async function voerUit(o: WerkerOpties, taak: Taak, token: string): Promise<void> {
+  if (!o.model) {
+    sluit(taak.id, 'uitgeschakeld');
+    return;
+  }
   const begin = Date.now();
   const codex = taak.model === 'astra' || taak.model === 'sol';
   let prompt: string;
@@ -265,13 +276,17 @@ function meld(
  * Nobody asked for it, so no push: how it went is in the journal.
  */
 async function voerInhoudUit(o: WerkerOpties, taak: Inhoudtaak, token: string): Promise<void> {
+  if (!o.inhoudModel) {
+    sluitInhoud(taak.id, 'uitgeschakeld');
+    return;
+  }
   const begin = Date.now();
   const map = join(o.map, taak.id);
   let reden: InhoudReden = 'niet_gezet';
   let afloop: Afloop | null = null;
   try {
     const prompt = maakInhoudprompt(inhoudcontext(taak));
-    const { model, inhoudTijdMs: tijdMs } = o;
+    const { inhoudModel: model, inhoudTijdMs: tijdMs } = o;
     afloop = await inMap(map, () =>
       draaiClaude(o, { soort: 'inhoud', map, model, token, prompt, tijdMs }),
     );
@@ -310,7 +325,7 @@ function maakRij<T>(
   let nogEens = false;
   const werk = async (): Promise<void> => {
     for (;;) {
-      const volgende = opties && pak();
+      const volgende = opties && (soort === 'vraag' ? opties.model : opties.inhoudModel) && pak();
       if (!volgende) return;
       await doe(opties!, volgende.taak, volgende.token);
     }
@@ -358,8 +373,8 @@ function wek(): void {
  */
 export function startWerker(o: WerkerOpties = optiesUitOmgeving()): void {
   opties = o;
-  herstel();
-  herstelInhoud();
+  herstel(!!o.model);
+  herstelInhoud(!!o.inhoudModel);
   hangAanBel(wek);
   wek();
 }

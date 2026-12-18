@@ -1,3 +1,4 @@
+import { vergeetConfig } from '../src/lib/server/config.ts';
 // LZ-62: looking up a word. POST /api/opzoeken with the fake `claude` (tests/helpers/nep-claude.mjs)
 // as a real process: the exact arguments (no MCP, no tools), an environment of PATH and HOME
 // only, a private directory that goes away, the time limit with SIGTERM and SIGKILL, who may ask,
@@ -445,13 +446,16 @@ test('the model: Instellingen sets it for every device; standaard follows the se
   t.after(() => {
     if (oud === undefined) delete process.env.LEZER_OPZOEK_MODEL;
     else process.env.LEZER_OPZOEK_MODEL = oud;
+    vergeetConfig();
   });
-  delete process.env.LEZER_OPZOEK_MODEL;
+  process.env.LEZER_OPZOEK_MODEL = 'sonnet';
+  vergeetConfig();
   assert.deepEqual(await (await verzoek(pad, { headers: alsApparaat() })).json(), {
     model: 'standaard',
     standaard: 'Sonnet',
   });
   process.env.LEZER_OPZOEK_MODEL = 'haiku';
+  vergeetConfig();
   assert.deepEqual(await (await zet('haiku')).json(), { model: 'haiku', standaard: 'Haiku' });
 
   // A lookup takes the model that is set now.
@@ -475,7 +479,7 @@ test('settings from the environment; under systemd XDG_RUNTIME_DIR is required',
   });
   assert.deepEqual(o, {
     claude: '/opt/claude',
-    model: 'sonnet',
+    model: '',
     map: join(tmpdir(), 'lezer-opzoeken'),
     env: { PATH: '/usr/bin', HOME: '/home/lezer' },
     tijdMs: 20_000,

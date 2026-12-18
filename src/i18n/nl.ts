@@ -90,6 +90,7 @@ export const copy = {
   instellingen: {
     titel: 'Instellingen',
     terug: 'Bibliotheek',
+    aiUit: 'Er zijn geen AI-instellingen beschikbaar.',
     vraagmodel: 'Model voor boekvragen',
     uitleg: 'Kies welk model nieuwe boekvragen beantwoordt op al je apparaten.',
     standaard: (model: string) => `Volgt de server (nu ${model})`,
@@ -307,6 +308,8 @@ export const copy = {
       reactie: 'Notitie',
       fout: 'Fout',
     } as Record<string, string>,
+    alleenNotitie: 'Notitie',
+    vraagAlsNotitie: 'Als notitie bewaard. Boekvragen staan uit.',
     bericht: 'Vraag of notitie',
     berichtInDraad: 'Vraag door of noteer iets',
     berichtUitleg:
@@ -347,7 +350,11 @@ export const vraagCopy = {
     geen_antwoord: 'De agent gaf geen antwoord.',
     start_mislukt: 'De agent kon niet starten.',
     onderbroken: 'De lezer werd herstart terwijl de agent bezig was.',
-  } as Record<'timeout' | 'geen_antwoord' | 'start_mislukt' | 'onderbroken', string>,
+    uitgeschakeld: 'Boekvragen zijn uitgeschakeld. De vraag is bewaard.',
+  } as Record<
+    'timeout' | 'geen_antwoord' | 'start_mislukt' | 'onderbroken' | 'uitgeschakeld',
+    string
+  >,
   meldingKlaar: 'Lezer: antwoord',
   meldingFout: 'Lezer: geen antwoord',
 };
@@ -357,6 +364,7 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 // The `bericht` of the API's error shape (docs/reference/api.md § Foutvorm). An agent reads it
 // literally, so every message says what to do next.
 export const fouten = {
+  aiUit: 'Deze AI-functie staat uit.',
   ongeldig: 'Het verzoek klopt niet. Kijk in details.velden welke velden niet deugen.',
   ongeldigeJson: 'De body is geen geldige JSON.',
   jsonTeGroot: 'De body is te groot voor dit verzoek.',

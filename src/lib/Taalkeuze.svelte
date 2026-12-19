@@ -11,6 +11,7 @@
   <select
     id="taal"
     value={taal.lees()}
+    disabled={!taal.gereed()}
     onchange={(event) => {
       const keuze = event.currentTarget.value;
       if (isTaal(keuze)) taal.kies(keuze);
@@ -30,11 +31,19 @@
     display: block;
     font: inherit;
     min-height: 44px;
+    min-width: 44px;
     max-width: 100%;
     padding: 0.4em;
     border: 1px solid currentColor;
     border-radius: 0.3rem;
     color: inherit;
     background: transparent;
+  }
+  select:disabled {
+    opacity: 0.55;
+  }
+  select:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
   }
 </style>

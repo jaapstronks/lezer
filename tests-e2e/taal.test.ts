@@ -1,10 +1,93 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { maakEpub } from '../tests/helpers/epub.ts';
-import { TAAL_COOKIE, teksten } from '../src/i18n/taal.ts';
+import { TAAL_COOKIE, TAAL_OPSLAG, teksten } from '../src/i18n/taal.ts';
 import type { Plankboek } from '../src/lib/plank.ts';
 import { bewijsPad, boekFrame, controleerActies, selecteer, toonBalken } from './hulp.ts';
 import { E2E } from './omgeving.ts';
+
+test.describe('language picker during startup', () => {
+  test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 640 } });
+
+  for (const route of ['koppel', 'instellingen'] as const) {
+    test(`${route}: the picker waits for the stored language`, async ({ page, context }, info) => {
+      const taal = info.project.name === 'webkit-iphone' ? 'nl' : 'en';
+      const opgeslagen = taal === 'nl' ? 'en' : 'nl';
+      if (route === 'koppel') await context.clearCookies();
+      await context.addCookies([{ name: TAAL_COOKIE, value: taal, url: E2E.origin }]);
+      await context.addInitScript(
+        ({ sleutel, waarde }) => {
+          if (localStorage.getItem(sleutel) === null) localStorage.setItem(sleutel, waarde);
+        },
+        { sleutel: TAAL_OPSLAG, waarde: opgeslagen },
+      );
+
+      // Hold the hydration entry point: the SSR picker used to accept a selection here
+      // and the layout then overwrote it when reading the stored language.
+      const patroon = '**/_app/immutable/entry/start.*.js';
+      let doorlaten!: () => void;
+      const wacht = new Promise<void>((resolve) => (doorlaten = resolve));
+      await page.route(patroon, async (route) => {
+        await wacht;
+        await route.continue();
+      });
+      const kiezer = page.locator('#taal');
+      const groot = () => page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      const foto = (naam: string) =>
+        page.screenshot({
+          path: bewijsPad('lz-94-taalkeuze', `${route}-${info.project.name}-${naam}`),
+        });
+      try {
+        await page.goto('/' + route, { waitUntil: 'commit' });
+        await expect(kiezer).toBeVisible();
+        await expect(kiezer).toHaveValue(taal);
+        await expect(kiezer).toBeDisabled();
+      } finally {
+        doorlaten();
+      }
+      await expect(kiezer).toBeEnabled();
+      await expect(kiezer).toHaveValue(opgeslagen);
+      await expect(page.locator('html')).toHaveAttribute('lang', opgeslagen);
+      await groot();
+
+      for (const keuze of [opgeslagen, taal] as const) {
+        await kiezer.selectOption(keuze);
+        await expect(kiezer).toHaveValue(keuze);
+        await expect(
+          page.getByRole('heading', { name: teksten[keuze].copy[route].titel }),
+        ).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', keuze);
+        await expect(kiezer).toHaveAccessibleName(teksten[keuze].copy.taal.titel);
+        const tikvlak = (await kiezer.boundingBox())!;
+        expect(tikvlak.width).toBeGreaterThanOrEqual(44);
+        expect(tikvlak.height).toBeGreaterThanOrEqual(44);
+        expect(tikvlak.x).toBeGreaterThanOrEqual(0);
+        expect(tikvlak.x + tikvlak.width).toBeLessThanOrEqual(320);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          320,
+        );
+        if (info.project.name === 'webkit-mac') {
+          await kiezer.focus();
+          await expect(kiezer).toBeFocused();
+          await expect(kiezer).toHaveCSS('outline-style', 'solid');
+          await expect(kiezer).toHaveCSS('outline-width', '3px');
+        }
+        await foto(keuze);
+      }
+
+      expect(await page.evaluate((key) => localStorage.getItem(key), TAAL_OPSLAG)).toBe(taal);
+      expect((await context.cookies()).find((cookie) => cookie.name === TAAL_COOKIE)?.value).toBe(
+        taal,
+      );
+      await page.reload();
+      await expect(kiezer).toBeEnabled();
+      await expect(kiezer).toHaveValue(taal);
+      await expect(
+        page.getByRole('heading', { name: teksten[taal].copy[route].titel }),
+      ).toBeVisible();
+    });
+  }
+});
 
 test.describe('missing book', () => {
   // Intercept the live shelf response; a service worker could fetch it out of sight of page.route.

@@ -1,8 +1,7 @@
 // The prompt of a question's agent (docs/reference/agent-tools.md § Vraagflow, step 4). Jaap's
 // question is the task; everything from the book (quote, surrounding text, and what agents wrote
 // before) is data, fenced and labelled as such (CLAUDE.md decision 5). The agent only has the
-// lezer tools of its own book and thread, so an instruction hidden in a book can at worst lead
-// to an odd answer in this one thread.
+// lezer tools of its own book and thread.
 import { GRENZEN } from '../../grenzen.ts';
 import { blok } from '../datablok.ts';
 import type { Vraagcontext } from './taken.ts';

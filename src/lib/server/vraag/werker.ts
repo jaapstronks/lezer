@@ -18,6 +18,7 @@ import { INHOUDTAAK_TOOLS, TAAK_TOOLS } from '../../tools.ts';
 import { INHOUDTAAK_NAAM, TAAK_NAAM } from '../auth.ts';
 import { leesModellen } from '../config.ts';
 import { gecontroleerdeClaude } from '../claude-controle.ts';
+import { CLAUDE_SETTINGS, claudeInvoer } from '../claude-invoer.ts';
 import { maakInhoudprompt } from '../inhoudtaak/prompt.ts';
 import {
   herstelInhoud,
@@ -112,6 +113,8 @@ export function claudeArgumenten(
     '--tools',
     '',
     '--strict-mcp-config',
+    '--settings',
+    CLAUDE_SETTINGS,
     '--mcp-config',
     mcpConfig,
     '--allowedTools',
@@ -177,7 +180,7 @@ async function draaiClaude(
     args: claudeArgumenten({ model: t.model }, mcp, t.soort),
     env: o.env,
     map: t.map,
-    invoer: t.prompt,
+    invoer: claudeInvoer(t.prompt),
     tijdMs: t.tijdMs,
     nadoodMs: o.nadoodMs,
   });

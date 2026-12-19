@@ -347,6 +347,9 @@ test('the agent gets claude -p with only the lezer MCP of its task, and its answ
   ])
     assert.ok(v.args.includes(vlag), vlag);
   assert.equal(v.args[v.args.indexOf('--tools') + 1], '');
+  assert.deepEqual(JSON.parse(v.args[v.args.indexOf('--settings') + 1]), {
+    permissions: { deny: ['Read'] },
+  });
   assert.equal(v.args[v.args.indexOf('--permission-mode') + 1], 'dontAsk');
   assert.equal(
     v.args[v.args.indexOf('--allowedTools') + 1],
@@ -380,6 +383,19 @@ test('the agent gets claude -p with only the lezer MCP of its task, and its answ
     '--click',
     `${PUBLIEK}/boek/${boek}?annotatie=${annotatie}`,
   ]);
+});
+
+test('the question worker transports literal text without changing the saved question', async () => {
+  const tekst = 'Wat bedoelt men met @voorbeeld?';
+  const { annotatie, vraag } = await vraagBij('is een geval', tekst);
+  await metWerker(opties({ notify: null }), async () => {});
+
+  assert.equal(taak(vraag)?.status, 'klaar');
+  assert.equal((await draad(annotatie))[0]?.tekst, tekst);
+  const v = verslagVan('Wat bedoelt men met ＠voorbeeld?');
+  assert.ok(v);
+  assert.equal(v.prompt.includes('@'), false);
+  assert.match(v.prompt, /<<<vraag\nWat bedoelt men met ＠voorbeeld\?\n>>>/);
 });
 
 test('the question worker rejects an extra tool before Claude receives the question or token', async (t) => {

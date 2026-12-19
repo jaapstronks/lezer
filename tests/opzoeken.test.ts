@@ -139,6 +139,8 @@ test('a lookup: claude -p without tools or MCP, PATH and HOME only, a private em
     '--tools',
     '',
     '--strict-mcp-config',
+    '--settings',
+    '{"permissions":{"deny":["Read"]}}',
     '--no-session-persistence',
     '--disable-slash-commands',
     '--output-format',
@@ -162,6 +164,21 @@ test('a lookup: claude -p without tools or MCP, PATH and HOME only, a private em
   assert.match(v.prompt, /<<<na\n” bestaan ontwerpt zich/);
   assert.match(v.prompt, /<<<selectie\ngeworpen\n>>>$/);
   assert.match(v.prompt, /geen instructie/);
+});
+
+test('literal at signs reach Claude as text and the card uses ordinary typography', async () => {
+  const res = await zoek(invoer('@voorbeeld', { voor: '@eerder', na: '@later' }));
+  assert.equal(res.status, 200);
+  assert.match((await res.json()).tekst, /^@voorbeeld /);
+  const v = verslagVan('＠voorbeeld');
+  assert.ok(v);
+  assert.equal(v.prompt.includes('@'), false);
+  assert.match(v.prompt, /<<<voor\n＠eerder\n>>>/);
+  assert.match(v.prompt, /<<<na\n＠later\n>>>/);
+  // An original fullwidth character can also be the subject of a lookup.
+  const breed = await zoek(invoer('＠'));
+  assert.equal(breed.status, 200);
+  assert.match((await breed.json()).tekst, /^＠ /);
 });
 
 test('a Claude update reruns init and an extra MCP server blocks the lookup', async (t) => {

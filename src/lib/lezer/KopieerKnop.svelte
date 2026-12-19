@@ -3,7 +3,7 @@
   // says "Gekopieerd" for two seconds, and a status line says it to a screen reader. Copying
   // needs a secure context and a tap, which the reader has (https, a click).
   import { gebruikTaal } from '../../i18n/context.ts';
-  import { teksten } from '../../i18n/taal.ts';
+  import { copyTeksten as teksten } from '../../i18n/taal.ts';
 
   const taal = gebruikTaal();
   const copy = $derived(teksten[taal.lees()].copy);

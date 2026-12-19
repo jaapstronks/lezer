@@ -3,17 +3,8 @@
 // server's localized `bericht`, which says what to do next.
 import { clientTaal, teksten } from '../i18n/taal.ts';
 
-export class LezerFout extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly details: unknown;
-  constructor(status: number, code: string, bericht: string, details?: unknown) {
-    super(bericht);
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
+import { LezerFout } from './lezer-fout.ts';
+export { LezerFout } from './lezer-fout.ts';
 
 export async function vraag<T>(
   pad: string,

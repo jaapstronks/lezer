@@ -41,6 +41,14 @@ jobs:
         run: npx playwright install --with-deps webkit
       - if: steps.omvang.outputs.alles == 'true'
         run: npm run e2e
+      - if: steps.omvang.outputs.alles == 'true'
+        run: npm run demo:build && npm run demo:test
+      - if: steps.omvang.outputs.alles == 'true' && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-ui-evidence
+          path: test-results/demo/**/*.png
+          retention-days: 14
       # The quickstart needs a fresh checkout without a local configuration or library.
       - if: steps.omvang.outputs.alles == 'true'
         run: npm run proef:local

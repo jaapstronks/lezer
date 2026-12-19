@@ -1,0 +1,30 @@
+[
+  {
+    "boek": "alice",
+    "exact": "burning with curiosity",
+    "id": "alice-curiosity",
+    "sectie": 2,
+    "cfi": "epubcfi(/6/6!/4/2[pgepubid00003]/8,/7:205,/7:227)"
+  },
+  {
+    "boek": "alice",
+    "exact": "without pictures or conversations?",
+    "id": "alice-reading",
+    "sectie": 2,
+    "cfi": "epubcfi(/6/6!/4/2[pgepubid00003]/4,/1:268,/1:302)"
+  },
+  {
+    "boek": "frankenstein",
+    "exact": "I ought to be thy Adam",
+    "id": "frankenstein-adam",
+    "sectie": 4,
+    "cfi": "epubcfi(/6/10!/4/62,/1:753,/1:775)"
+  },
+  {
+    "boek": "frankenstein",
+    "exact": "a dreary night of November",
+    "id": "frankenstein-night",
+    "sectie": 2,
+    "cfi": "epubcfi(/6/6!/4/126,/1:10,/1:36)"
+  }
+]

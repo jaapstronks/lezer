@@ -2,7 +2,6 @@
 // server on the server's clock (LZ-5) when the queue is empty; without a connection, or while
 // older writes still wait, it joins the queue with the device clock of this moment and is
 // replayed in order. After replay the local copy fetches what changed (GET /api/sync).
-import { copy as nlCopy } from '../../i18n/nl.ts';
 import { clientTaal } from '../../i18n/taal.ts';
 import { LezerFout, vraag } from '../api.ts';
 import { wisConcepten } from '../lezer/concepten.ts';
@@ -197,9 +196,4 @@ export function houdBij(): () => void {
   };
 }
 
-export const syncTekst = (s: Syncstand, copy = nlCopy): string =>
-  s.wachtend
-    ? copy.sync.wachtend(s.wachtend, s.offline)
-    : s.verworpen.length
-      ? copy.sync.verworpen(s.verworpen.length)
-      : '';
+export { syncTekst } from '../lezer/sync-tekst.ts';

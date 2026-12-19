@@ -9,7 +9,7 @@
   // are action groups under the ui-action-layout gate (whole buttons wrap).
   import { onMount, tick } from 'svelte';
   import { gebruikTaal } from '../../i18n/context.ts';
-  import { teksten } from '../../i18n/taal.ts';
+  import { copyTeksten as teksten } from '../../i18n/taal.ts';
   import { MAX_TREFFERS, perGroep, type Zoekstand } from './zoeken.ts';
 
   const taal = gebruikTaal();

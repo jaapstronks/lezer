@@ -21,7 +21,7 @@
   // own (`eigen`) marks and bookmarks are grouped under their own heading, not per file.
   import { onMount, tick } from 'svelte';
   import { gebruikTaal } from '../../i18n/context.ts';
-  import { teksten } from '../../i18n/taal.ts';
+  import { copyTeksten as teksten } from '../../i18n/taal.ts';
   import { KLEUREN } from '../kleuren.ts';
   import Greep from './Greep.svelte';
   import KopieerKnop from './KopieerKnop.svelte';

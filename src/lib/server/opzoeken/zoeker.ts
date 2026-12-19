@@ -1,7 +1,6 @@
 // A lookup (LZ-62): `claude -p` explains a word, term or sentence with the text around it. Unlike
 // the question worker it gets no tools and no MCP server at all (no --mcp-config, no
-// --allowedTools, `--tools ""` and --strict-mcp-config), so text from a book can at worst lead to
-// an odd answer, never to a command on the server. It runs as the user of the server process in
+// --allowedTools, `--tools ""` and --strict-mcp-config). It runs as the user of the server process in
 // an empty directory of its own with only PATH and HOME, at most two at a time, for at most 20 s.
 // Nothing is stored: no row, no message, no push. The journal gets one line per lookup with
 // duration, model, outcome and lengths, never the selection, the context or the answer.
@@ -9,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { GRENZEN } from '../../grenzen.ts';
 import { gecontroleerdeClaude } from '../claude-controle.ts';
+import { CLAUDE_SETTINGS, claudeInvoer } from '../claude-invoer.ts';
 import { claudeBin, draai, inMap, procesOmgeving, runtimeMap, type Afloop } from '../proces.ts';
 import { leesModellen } from '../config.ts';
 
@@ -46,6 +46,8 @@ export function zoekerArgumenten(model: string): string[] {
     '--tools',
     '',
     '--strict-mcp-config',
+    '--settings',
+    CLAUDE_SETTINGS,
     '--no-session-persistence',
     '--disable-slash-commands',
     '--output-format',
@@ -89,7 +91,7 @@ let bezig = 0;
 const STDOUT_MAX = 256 * 1024;
 
 /** The answer from claude's JSON result, cleaned for the card: plain text, at most 600 chars. */
-export function antwoordUit(afloop: Afloop): string | null {
+export function antwoordUit(afloop: Afloop, prompt = ''): string | null {
   if (afloop.code !== 0 || afloop.verlopen) return null;
   let uit: unknown;
   try {
@@ -100,7 +102,8 @@ export function antwoordUit(afloop: Afloop): string | null {
   if (!uit || typeof uit !== 'object') return null;
   const r = uit as { is_error?: unknown; result?: unknown };
   if (r.is_error !== false || typeof r.result !== 'string') return null;
-  const tekst = r.result
+  const resultaat = prompt.includes('@') ? r.result.replaceAll('＠', '@') : r.result;
+  const tekst = resultaat
     // Markdown is asked against, but a model may still bold the first line.
     .replace(/\*\*|__|`/g, '')
     .replace(/[ \t]+\n/g, '\n')
@@ -145,14 +148,14 @@ export async function zoekOp(
           args: zoekerArgumenten(vraag.model),
           env: { PATH: o.env.PATH, HOME: o.env.HOME },
           map,
-          invoer: vraag.prompt,
+          invoer: claudeInvoer(vraag.prompt),
           tijdMs: o.tijdMs,
           nadoodMs: o.nadoodMs,
           stdoutMax: STDOUT_MAX,
         }),
       );
     }
-    const tekst = afloop && antwoordUit(afloop);
+    const tekst = afloop && antwoordUit(afloop, vraag.prompt);
     uitkomst = afloop?.verlopen
       ? { status: 'fout', reden: 'timeout' }
       : tekst === null

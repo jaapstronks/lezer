@@ -125,7 +125,8 @@ De werker doet ook de inhoudtaken (LZ-72, § Inhoudsopgave bij import). Gebouwd 
 3. **Start**: de werker maakt een taaktoken (32 bytes, alleen de hash in de rij, alleen geldig zolang de taak `bezig` is), een map `<map>/<taak>/` (0700) met `mcp.json` (0600; alleen server `lezer`: `<node> <repo>/src/cli.ts mcp`, env `LEZER_URL=<intern>`, `LEZER_TOKEN=<taaktoken>`, `LEZER_AGENT=vraag`) en start daar, als de user van het serverproces:
 
    ```
-   claude -p --restricted --tools "" --strict-mcp-config --mcp-config <map>/<taak>/mcp.json \
+   claude -p --restricted --tools "" --strict-mcp-config \
+     --settings '{"permissions":{"deny":["Read"]}}' --mcp-config <map>/<taak>/mcp.json \
      --allowedTools mcp__lezer__boek,mcp__lezer__lees,mcp__lezer__zoek,mcp__lezer__annotaties,mcp__lezer__antwoord \
      --permission-mode dontAsk --no-session-persistence --disable-slash-commands \
      --output-format json [--model <model>]

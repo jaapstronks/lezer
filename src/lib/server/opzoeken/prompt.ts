@@ -1,8 +1,7 @@
 // The prompt of a lookup (LZ-62): what a word, term or sentence means here, in at most three
 // lines of plain text. The book's metadata, the selection and the text around it are data from
 // the EPUB, fenced like the question prompt does (CLAUDE.md decision 5). The `claude` that gets
-// this prompt has no tools and no MCP: an instruction hidden in a book can at worst lead to an
-// odd answer in the card, which the reader shows as plain text.
+// this prompt has no built-in tools or MCP server. The reader shows the answer as plain text.
 import type { Taal } from '../../../i18n/taal.ts';
 import { blok } from '../datablok.ts';
 

@@ -1,7 +1,6 @@
 // The prompt of a contents task (LZ-72, docs/reference/agent-tools.md § Inhoudsopgave bij import).
 // Nothing from the book is an instruction (CLAUDE.md decision 5). The agent reads this one book
-// and can set its contents once, so text in a book that poses as a command can at worst lead to
-// an odd contents, with the EPUB's own still underneath.
+// and can set its contents once, with the EPUB's own still underneath.
 import { GRENZEN } from '../../grenzen.ts';
 import { blok } from '../datablok.ts';
 import type { Aanleiding } from './beoordeling.ts';

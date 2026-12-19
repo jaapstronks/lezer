@@ -431,6 +431,9 @@ test('na de import zet de agent de inhoudsopgave, met alleen de tools van deze t
   assert.deepEqual(v.tools, [...INHOUDTAAK_TOOLS].sort());
   const mcpPad = v.args[v.args.indexOf('--mcp-config') + 1];
   assert.deepEqual(v.args, claudeArgumenten({ model: 'opus' }, mcpPad, 'inhoud'));
+  assert.deepEqual(JSON.parse(v.args[v.args.indexOf('--settings') + 1]), {
+    permissions: { deny: ['Read'] },
+  });
   assert.equal(
     v.args[v.args.indexOf('--allowedTools') + 1],
     'mcp__lezer__boek,mcp__lezer__lees,mcp__lezer__zoek,mcp__lezer__zet_inhoud',
@@ -442,6 +445,15 @@ test('na de import zet de agent de inhoudsopgave, met alleen de tools van deze t
   assert.equal(v.daarna.fout, true, 'the token died with the contents');
   assert.equal(existsSync(mcpPad), false);
   assert.equal(existsSync(join(thuis, 'notify.jsonl')), false, 'nobody asked, so no push');
+});
+
+test('de inhoudtaak geeft de titel als letterlijke tekst door en bewaart het origineel', async () => {
+  const { boek, taak } = await metWerker('Hoofdstukken @voorbeeld');
+  assert.equal(taak.status, 'klaar');
+  assert.equal(boek.titel, 'Hoofdstukken @voorbeeld');
+  const v = verslagVan('Hoofdstukken ＠voorbeeld');
+  assert.ok(v);
+  assert.equal(v.prompt.includes('@'), false);
 });
 
 test('mislukt de taak, dan blijft de inhoudsopgave uit het EPUB staan', async () => {

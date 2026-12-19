@@ -126,3 +126,31 @@ for (const notification of ['unset', 'empty', 'custom'] as const) {
       );
   });
 }
+
+test('a configured remote backup that fails keeps the older local snapshots', (t) => {
+  const { home, log, env, command } = temporaryHome(t);
+  const data = join(home, 'data');
+  const backup = join(data, 'backup');
+  mkdirSync(backup, { recursive: true });
+  const db = new DatabaseSync(join(data, 'lezer.sqlite'));
+  db.exec('CREATE TABLE proef (tekst TEXT)');
+  db.close();
+  const old = join(backup, 'lezer-old.sqlite');
+  writeFileSync(old, 'fixture');
+  const age = new Date(Date.now() - 8 * 86_400_000);
+  utimesSync(old, age, age);
+  command('ssh', 'echo failed >> "$CALL_LOG"; exit 1');
+  const result = spawnSync('bash', ['deploy/backup.sh'], {
+    env: {
+      ...env,
+      LEZER_DATA: data,
+      LEZER_BACKUP_SSH: 'reader@lezer.example',
+      LEZER_BACKUP_DIR: '/backups/lezer',
+      LEZER_NOTIFY_BIN: '',
+    },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(readFileSync(log, 'utf8').trim(), 'failed');
+  assert.ok(existsSync(old));
+});

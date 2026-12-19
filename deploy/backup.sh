@@ -42,10 +42,8 @@ rm -- "$snapshot"
 "$node_bin" "$repo_dir/deploy/snapshot.ts" "$data/lezer.sqlite" "$snapshot"
 name="$(basename -- "$snapshot")"
 
-# Local retention applies even when the external backup is absent or fails.
-find "$backup_dir" -type f -name 'lezer-*.sqlite' -mtime +6 -delete
-
 if [ -z "$nas" ] || [ -z "$nas_dir" ]; then
+  find "$backup_dir" -type f -name 'lezer-*.sqlite' -mtime +6 -delete
   echo "lezer-backup: $name staat alleen lokaal; LEZER_BACKUP_SSH en LEZER_BACKUP_DIR ontbreken" >&2
   false # not exit: the ERR trap sends the push
 fi
@@ -57,7 +55,7 @@ fi
 local_hash="$(sha256sum "$snapshot" | cut -d ' ' -f 1)"
 remote_hash="$("${ssh_nas[@]}" "$nas" "sha256sum '$nas_dir/$name'" | cut -d ' ' -f 1)"
 # `[ ]`, not `[[ ]]`: bash before 4.1 does not stop on a failed `[[ ]]` under set -e, and this
-# line is what keeps remote retention from running after a bad copy.
+# line is what keeps retention from running after a bad copy.
 [ "$local_hash" = "$remote_hash" ]
 
 nieuw=0
@@ -76,6 +74,7 @@ if [ -d "$data/boeken" ]; then
   done
 fi
 
+find "$backup_dir" -type f -name 'lezer-*.sqlite' -mtime +6 -delete
 # A .part is an interrupted transfer; the current run renamed its own already, so anything
 # older than a day is abandoned.
 "${ssh_nas[@]}" "$nas" "find '$nas_dir' -type f \\( \\( -name 'lezer-*.sqlite' -mtime +29 \\) -o \\( -name '*.part' -mtime +0 \\) \\) -delete"

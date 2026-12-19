@@ -94,6 +94,7 @@ export const copy: typeof nl = {
     aiUit: 'No AI settings are available.',
     vraagmodel: 'Model for book questions',
     uitleg: 'Choose which model answers new book questions on all your devices.',
+    modelOnbeschikbaar: (model) => `${model} is saved but unavailable. Choose an available model.`,
     standaard: (model) => `Follow server (currently ${model})`,
     modellen: { standaard: 'Automatic', astra: 'Astra', fable: 'Fable', opus: 'Opus', sol: 'Sol' },
     opzoekmodel: 'Lookup model',
@@ -310,6 +311,8 @@ export const vraagCopy: typeof nlVraag = {
     geen_antwoord: 'The agent did not answer.',
     start_mislukt: 'Could not start the agent.',
     onderbroken: 'The reader restarted while the agent was working.',
+    model_onbeschikbaar:
+      'The saved model is unavailable. Choose a model in Settings and ask a new question.',
     uitgeschakeld: 'Book questions are disabled. The question was saved.',
   },
   meldingKlaar: 'Lezer: answer',
@@ -318,6 +321,7 @@ export const vraagCopy: typeof nlVraag = {
 
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 export const fouten: typeof nlFouten = {
+  modelOnbeschikbaar: 'The saved model is unavailable. Choose a model in Settings.',
   aiUit: 'This AI feature is disabled.',
   ongeldig: 'The request is invalid. See details.velden for the invalid fields.',
   ongeldigeJson: 'The body is not valid JSON.',

@@ -7,7 +7,6 @@ After=network-online.target
 WorkingDirectory=%h/src/lezer
 # HOST, PORT, ORIGIN, LEZER_DATA, BODY_SIZE_LIMIT and NODE_BIN; non-secret, from
 # deploy/install.sh. LEZER_AGENT_TOKEN and LEZER_PAIR_TOKEN you add yourself; without them the server refuses to start.
-Environment=LEZER_CODEX_BIN=%h/.codex/packages/app-server-daemon/releases/0.172.0-x86_64-unknown-linux-musl/bin/codex
 EnvironmentFile=%h/.config/lezer/env
 # node and claude from fnm and ~/bin: the question worker (LZ-6) starts `claude -p` from here.
 Environment=PATH=%h/.local/share/fnm/aliases/default/bin:%h/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin

@@ -94,6 +94,8 @@ export const copy = {
     aiUit: 'Er zijn geen AI-instellingen beschikbaar.',
     vraagmodel: 'Model voor boekvragen',
     uitleg: 'Kies welk model nieuwe boekvragen beantwoordt op al je apparaten.',
+    modelOnbeschikbaar: (model: string) =>
+      `${model} is opgeslagen maar niet beschikbaar. Kies een beschikbaar model.`,
     standaard: (model: string) => `Volgt de server (nu ${model})`,
     modellen: {
       standaard: 'Automatisch',
@@ -351,9 +353,16 @@ export const vraagCopy = {
     geen_antwoord: 'De agent gaf geen antwoord.',
     start_mislukt: 'De agent kon niet starten.',
     onderbroken: 'De lezer werd herstart terwijl de agent bezig was.',
+    model_onbeschikbaar:
+      'Het opgeslagen model is niet beschikbaar. Kies een model in Instellingen en stel een nieuwe vraag.',
     uitgeschakeld: 'Boekvragen zijn uitgeschakeld. De vraag is bewaard.',
   } as Record<
-    'timeout' | 'geen_antwoord' | 'start_mislukt' | 'onderbroken' | 'uitgeschakeld',
+    | 'timeout'
+    | 'geen_antwoord'
+    | 'start_mislukt'
+    | 'onderbroken'
+    | 'uitgeschakeld'
+    | 'model_onbeschikbaar',
     string
   >,
   meldingKlaar: 'Lezer: antwoord',
@@ -365,6 +374,7 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 // The `bericht` of the API's error shape (docs/reference/api.md § Foutvorm). An agent reads it
 // literally, so every message says what to do next.
 export const fouten = {
+  modelOnbeschikbaar: 'Het opgeslagen model is niet beschikbaar. Kies een model in Instellingen.',
   aiUit: 'Deze AI-functie staat uit.',
   ongeldig: 'Het verzoek klopt niet. Kijk in details.velden welke velden niet deugen.',
   ongeldigeJson: 'De body is geen geldige JSON.',

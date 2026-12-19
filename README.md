@@ -56,15 +56,17 @@ Reading, highlights, notes, search, manual contents and sync work without a mode
 
 | Setting | Feature | Data sent |
 | --- | --- | --- |
-| `LEZER_VRAAG_MODEL` | Questions at highlights | Book and section metadata, the question, thread, note, quote and surrounding text. Also sent are any passages and other highlights the agent retrieves from the same book, including the highlights’ notes, questions, answers, comments and links. Anthropic via Claude CLI, or OpenAI via Codex if Astra or Sol is selected in Settings. |
-| `LEZER_OPZOEK_MODEL` | Look up a selection (leave disabled for now) | Book and section metadata, selected text and nearby context, to Anthropic via Claude CLI. |
+| `LEZER_VRAAG_MODEL` | Questions at highlights | Book and section metadata, the question, thread, note, quote and surrounding text. Also sent are any passages and other highlights the agent retrieves from the same book, including the highlights’ notes, questions, answers, comments and links. Anthropic via Claude CLI, or OpenAI via Codex when Astra or Sol is the configured or selected model. |
+| `LEZER_OPZOEK_MODEL` | Look up a selection | Book and section metadata, selected text and nearby context, to Anthropic via Claude CLI. |
 | `LEZER_INHOUD_MODEL` | Automatic contents on import when contents are unusable | Book metadata and the passages needed to locate headings, to Anthropic via Claude CLI. |
 
 The built-in question and contents agents receive tools limited to the relevant book. Lookup runs without tools.
 
-Use a Claude model alias (`opus`, `sonnet`, `haiku`, `fable`) or a `claude-*` model ID. An absent, empty or whitespace-only setting disables that feature, including its startup model checks. With questions or lookups enabled, the reader offers model choices in Settings.
+Use a Claude model alias (`opus`, `sonnet`, `haiku`, `fable`) or a `claude-*` model ID. For questions, `astra` and `sol` use Codex (`gpt-6.2-astra` and `gpt-6.2-sol`). An absent, empty or whitespace-only default disables that feature, including its startup model checks. Install and test the CLI and models before enabling them.
 
-**Upgrading an existing installation:** the previous defaults came from the systemd unit or the CLI. To retain questions and automatic contents, explicitly set `LEZER_VRAAG_MODEL=opus` and `LEZER_INHOUD_MODEL=opus` in the environment file before restarting (or choose only the features you want). Restart with `systemctl --user restart lezer` after reinstalling the updated unit. A disabled feature closes previously queued tasks. Old notes and answers stay, and pending questions remain readable. Questions from stale offline clients are saved as notes while questions are disabled.
+The automatic choice in Settings follows the corresponding default. To offer additional tested choices, set `LEZER_VRAAG_MODELLEN` to a comma-separated subset of `astra,fable,opus,sol` and `LEZER_OPZOEK_MODELLEN` to a subset of `haiku,sonnet`. Omit either list to offer just Automatic for that feature. Contents uses only its configured Claude model. For example, a Codex-only installation can use `LEZER_VRAAG_MODEL=sol` and `LEZER_VRAAG_MODELLEN=astra,sol` with the other defaults empty. See [AI administration](docs/administration.md#optional-ai) for the CLI and upgrade requirements.
+
+**Upgrading an existing installation:** the previous defaults came from the systemd unit or the CLI. To retain questions and automatic contents, explicitly set `LEZER_VRAAG_MODEL=opus` and `LEZER_INHOUD_MODEL=opus` in the environment file before restarting (or choose only the features you want). Set the corresponding choice lists before upgrading to retain previously offered model choices that were tested on your installation. Stored choices and queued tasks are preserved. If their selected model is no longer available, the reader reports the error and lets you choose an available model in Settings. Restart with `systemctl --user restart lezer` after reinstalling the updated unit. A disabled feature closes previously queued tasks. Old notes and answers stay, and pending questions remain readable. Questions from stale offline clients are saved as notes while questions are disabled.
 
 ## Agent clients (CLI and MCP)
 

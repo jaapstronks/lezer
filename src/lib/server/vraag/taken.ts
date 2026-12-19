@@ -17,7 +17,13 @@ import { ApiFout } from '../http.ts';
 
 export type Status = 'wachtend' | 'bezig' | 'klaar' | 'fout';
 export type Reden =
-  'timeout' | 'geen_antwoord' | 'start_mislukt' | 'onderbroken' | 'verwijderd' | 'uitgeschakeld';
+  | 'timeout'
+  | 'geen_antwoord'
+  | 'start_mislukt'
+  | 'onderbroken'
+  | 'verwijderd'
+  | 'uitgeschakeld'
+  | 'model_onbeschikbaar';
 
 export interface Taak {
   id: string;

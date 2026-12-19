@@ -39,6 +39,15 @@ Lezer is a private, single-user service for DRM-free EPUBs. This guide covers a 
 
    Use the configured port if you changed it. To keep the user service running after logout and start it on boot, enable lingering for the service user (`sudo loginctl enable-linger "$(id -un)"` if your administrator permits it). The service uses the Node executable selected at installation time. Rerun the installer after changing Node or moving the checkout.
 
+## Optional AI
+
+Use the defaults and choice lists in [optional built-in AI](../README.md#optional-built-in-ai). An explicit model list records the additional aliases tested with this installation; the automatic option always follows the default. For an existing installation, include each previously available model that still works with the installed CLI and account in the appropriate list before restarting. Changing lists never rewrites the database or silently substitutes an unavailable model.
+
+- Claude questions, lookups and automatic contents use `LEZER_CLAUDE_BIN` (default `claude` on the service PATH). The CLI must be authenticated as the service user. The server checks its effective tool list before sending book text.
+- Codex questions use `LEZER_CODEX_BIN` (default `codex` on the service PATH). Install a retained copy of the tested release (currently **0.179.0**) and set the absolute executable path. The unit has no installation-specific default path. Authenticate the CLI using file-backed ChatGPT credentials in the service user's `~/.codex/auth.json`. A task runs in its own home, with links to that credential file and its writer lock; the tested release resolves the link before replacing rotated credentials. The per-task home is removed afterwards. The server refuses other CLI versions until their context, tools and credential rotation have been verified and the version check updated.
+
+Verify each configured model against a synthetic EPUB. For Codex, inspect actual inference requests for the five task tools and the three MCP-resource operations, with both resource lists empty, with no global user instructions or skills, and check that each configured model answers via the book-task MCP. Repeat after any CLI update. Treat inference traces as private and remove them after inspecting the synthetic proof. See [agent tools](reference/agent-tools.md) for the question flow.
+
 ## Private HTTPS and device pairing
 
 Lezer listens only on `127.0.0.1`. On the server, configure a reverse proxy with a TLS certificate that your devices trust, forwarding the entire origin to `http://127.0.0.1:8803`. Restrict access to your private network (for example Tailscale or WireGuard), using the proxy listener, firewall and network access rules. Keep the application port private. Use a single canonical HTTPS origin on all devices, and set precisely that value in `ORIGIN`. Ensure the proxy accepts uploads of at least 101 MB and supports streaming server-sent events without buffering them.

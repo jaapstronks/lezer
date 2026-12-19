@@ -27,19 +27,63 @@ import { koppelApparaat, startBrug, startOmgeving, verzoek } from './helpers/app
 import { maakEpub } from './helpers/epub.ts';
 
 test('model configuration is explicit, whitespace means off and invalid values are not disclosed', () => {
-  assert.deepEqual(leesModellen({}), { vraag: '', opzoeken: '', inhoud: '' });
+  assert.deepEqual(leesModellen({}), {
+    vraag: '',
+    opzoeken: '',
+    inhoud: '',
+    vraagKeuzes: [],
+    opzoekKeuzes: [],
+  });
   assert.deepEqual(
     leesModellen({
       LEZER_VRAAG_MODEL: '  ',
       LEZER_OPZOEK_MODEL: ' sonnet ',
       LEZER_INHOUD_MODEL: 'claude-haiku-4-5',
     }),
-    { vraag: '', opzoeken: 'sonnet', inhoud: 'claude-haiku-4-5' },
+    {
+      vraag: '',
+      opzoeken: 'sonnet',
+      inhoud: 'claude-haiku-4-5',
+      vraagKeuzes: [],
+      opzoekKeuzes: ['standaard'],
+    },
   );
   assert.throws(
     () => leesModellen({ LEZER_VRAAG_MODEL: 'sensitive-invalid-value' }),
-    (e: Error) => e.message === 'LEZER_VRAAG_MODEL must name an explicit Claude model',
+    (e: Error) =>
+      e.message === 'LEZER_VRAAG_MODEL must name an explicit Claude or supported Codex model',
   );
+});
+
+test('configured model lists are explicit and a Codex default needs no Claude default', () => {
+  const claude = leesModellen({
+    LEZER_VRAAG_MODEL: 'opus',
+    LEZER_VRAAG_MODELLEN: 'fable,opus',
+    LEZER_OPZOEK_MODEL: 'sonnet',
+    LEZER_OPZOEK_MODELLEN: 'haiku,sonnet',
+    LEZER_INHOUD_MODEL: 'opus',
+  });
+  assert.deepEqual(claude.vraagKeuzes, ['standaard', 'fable', 'opus']);
+  assert.deepEqual(claude.opzoekKeuzes, ['standaard', 'haiku', 'sonnet']);
+  const codex = leesModellen({ LEZER_VRAAG_MODEL: 'sol', LEZER_VRAAG_MODELLEN: 'astra, sol' });
+  assert.equal(codex.vraag, 'sol');
+  assert.deepEqual(codex.vraagKeuzes, ['standaard', 'astra', 'sol']);
+  assert.deepEqual(codex.opzoekKeuzes, []);
+  assert.equal(codex.inhoud, '');
+  const beide = leesModellen({
+    LEZER_VRAAG_MODEL: 'astra',
+    LEZER_VRAAG_MODELLEN: 'sol,fable,opus,astra',
+  });
+  assert.deepEqual(beide.vraagKeuzes, ['standaard', 'astra', 'fable', 'opus', 'sol']);
+  assert.deepEqual(leesModellen({ LEZER_VRAAG_MODEL: 'opus' }).vraagKeuzes, ['standaard']);
+  for (const env of [
+    { LEZER_OPZOEK_MODEL: 'sol' },
+    { LEZER_INHOUD_MODEL: 'astra' },
+    { LEZER_VRAAG_MODELLEN: 'unverified' },
+    { LEZER_OPZOEK_MODELLEN: 'astra' },
+    { LEZER_VRAAG_MODELLEN: 'standaard' },
+  ])
+    assert.throws(() => leesModellen(env));
 });
 
 const slecht = (titel: string) =>

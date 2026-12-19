@@ -470,10 +470,15 @@ test('the model: Instellingen sets it for every device; standaard follows the se
   assert.deepEqual(await (await verzoek(pad, { headers: alsApparaat() })).json(), {
     model: 'standaard',
     standaard: 'Sonnet',
+    modellen: ['standaard', 'haiku', 'sonnet'],
   });
   process.env.LEZER_OPZOEK_MODEL = 'haiku';
   vergeetConfig();
-  assert.deepEqual(await (await zet('haiku')).json(), { model: 'haiku', standaard: 'Haiku' });
+  assert.deepEqual(await (await zet('haiku')).json(), {
+    model: 'haiku',
+    standaard: 'Haiku',
+    modellen: ['standaard', 'haiku', 'sonnet'],
+  });
 
   // A lookup takes the model that is set now.
   assert.equal((await zoek(invoer('telkens'))).status, 200);
@@ -485,6 +490,40 @@ test('the model: Instellingen sets it for every device; standaard follows the se
   assert.equal((await zoek(invoer('bestaan'))).status, 200);
   // standaard: the server's model, here the test's options.
   assert.deepEqual(verslagVan('bestaan').args.slice(-2), ['--model', 'haiku']);
+});
+
+test('removed lookup choice is retained and cannot start a model', async (t) => {
+  const oud = process.env.LEZER_OPZOEK_MODELLEN;
+  t.after(() => {
+    if (oud === undefined) delete process.env.LEZER_OPZOEK_MODELLEN;
+    else process.env.LEZER_OPZOEK_MODELLEN = oud;
+    db().prepare("UPDATE opzoekinstelling SET model = 'standaard' WHERE id = 1").run();
+    vergeetConfig();
+  });
+  const pad = '/api/instellingen/opzoekmodel';
+  const zet = (model: string) =>
+    verzoek(pad, {
+      methode: 'PUT',
+      headers: { ...alsApparaat(), ...json },
+      body: JSON.stringify({ model }),
+    });
+  assert.equal((await zet('haiku')).status, 200);
+  process.env.LEZER_OPZOEK_MODELLEN = 'sonnet';
+  vergeetConfig();
+  assert.deepEqual(await (await verzoek(pad, { headers: alsApparaat() })).json(), {
+    model: 'haiku',
+    standaard: 'Sonnet',
+    modellen: ['standaard', 'sonnet'],
+  });
+  assert.equal((await zet('haiku')).status, 400);
+  const antwoord = await zoek(invoer('Onbeschikbaar'));
+  assert.equal(antwoord.status, 403);
+  assert.deepEqual((await antwoord.json()).fout, {
+    code: 'model_onbeschikbaar',
+    bericht: 'Het opgeslagen model is niet beschikbaar. Kies een model in Instellingen.',
+  });
+  assert.equal(verslagVan('Onbeschikbaar'), undefined);
+  assert.equal((await zet('standaard')).status, 200);
 });
 
 test('settings from the environment; under systemd XDG_RUNTIME_DIR is required', () => {

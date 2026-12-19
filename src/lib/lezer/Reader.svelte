@@ -614,7 +614,7 @@
       const tekst =
         !(e instanceof LezerFout) || e.status === 0
           ? copy.lezer.opzoeken.offline
-          : e.code === 'even_wachten'
+          : e.code === 'even_wachten' || e.code === 'model_onbeschikbaar'
             ? e.message
             : copy.lezer.opzoeken.mislukt;
       opzoek = { status: 'fout', tekst };

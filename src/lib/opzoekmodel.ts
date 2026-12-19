@@ -8,6 +8,7 @@ export interface OpzoekmodelInstelling {
   model: Opzoekmodel;
   /** The model `standaard` follows now: the server's LEZER_OPZOEK_MODEL, by name. */
   standaard: string;
+  modellen: Opzoekmodel[];
 }
 
 export function isOpzoekmodel(waarde: unknown): waarde is Opzoekmodel {

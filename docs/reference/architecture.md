@@ -42,7 +42,7 @@ De lezer volgt bij het koppelen de browsertaal, met Engels als terugval. Bestaan
 
 ## Ingebouwde AI
 
-Vragen, opzoeken en automatische inhoud zijn afzonderlijk opt-in via `LEZER_VRAAG_MODEL`, `LEZER_OPZOEK_MODEL` en `LEZER_INHOUD_MODEL`. Ontbrekende of lege waarden schakelen de functie uit. De webapp ontvangt beschikbaarheidsvlaggen; de server bewaakt ook alle API-routes en wachtrijen. Bestaande notities en antwoorden blijven leesbaar en de externe CLI/MCP-houder houdt zijn bestaande rechten.
+Vragen, opzoeken en automatische inhoud zijn afzonderlijk opt-in via `LEZER_VRAAG_MODEL`, `LEZER_OPZOEK_MODEL` en `LEZER_INHOUD_MODEL`. Ontbrekende of lege waarden schakelen de functie uit. De webapp ontvangt beschikbaarheidsvlaggen en keuzelijsten uit `LEZER_VRAAG_MODELLEN` en `LEZER_OPZOEK_MODELLEN`. De server bewaakt ook de API-routes en wachtrijen en weigert een onbeschikbare opgeslagen modelkeuze. Vragen ondersteunen Claude en Codex, opzoeken en automatische inhoud ondersteunen Claude. Bestaande notities en antwoorden blijven leesbaar en de externe CLI/MCP-houder houdt zijn bestaande rechten.
 
 ## Renderer
 

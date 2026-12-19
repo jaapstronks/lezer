@@ -54,11 +54,11 @@ JSON in en uit, behalve upload (`application/epub+zip`) en het EPUB-bestand zelf
 | `DELETE /api/apparaten/:id` | apparaat | intrekken, ook het eigen apparaat; het geheim werkt meteen niet meer, de rij en zijn posities blijven. Al ingetrokken of onbekend: 404 |
 | `GET /api/plank` | apparaat | `{boeken}` met de bibliotheektegels, genre, status, omslag en leesvoortgang voor dit apparaat. De bibliotheek ververst ze na live-wijzigingen en import of verwijderen. |
 | `GET /api/ai` | apparaat | `{vraag, opzoeken, inhoud}`: booleans voor de beschikbaarheid van de ingebouwde AI-functies. De webapp ververst ze bij een nieuwe live-verbinding. |
-| `GET /api/instellingen/vraagmodel` | apparaat | `{model, standaard}`, de gedeelde instelling en het bijschrift bij de standaardkeuze. `standaard` toont het expliciet geconfigureerde Claude-model. Uitgeschakeld: 403. |
-| `PUT /api/instellingen/vraagmodel` | apparaat | `{model}` → `{model, standaard}`. Accepteert `standaard`, `astra`, `fable`, `opus` en `sol`, anders 400. De server legt de keuze vast bij het aanmaken van elke nieuwe vraagtaak. Uitgeschakeld: 403. |
-| `GET /api/instellingen/opzoekmodel` | apparaat | `{model, standaard}` voor opzoeken (LZ-62); `standaard` is de naam van `LEZER_OPZOEK_MODEL`. Uitgeschakeld: 403. |
-| `PUT /api/instellingen/opzoekmodel` | apparaat | `{model}` → `{model, standaard}`. Accepteert `standaard`, `haiku` en `sonnet`, anders 400. Geldt vanaf de volgende opzoekactie, op alle apparaten. Uitgeschakeld: 403. |
-| `POST /api/opzoeken` | apparaat | wat een selectie hier betekent (LZ-62), zie onder de tabel. `{boek, sectie, selectie, voor?, na?}` → `{tekst}`. Uitgeschakeld: 403. |
+| `GET /api/instellingen/vraagmodel` | apparaat | `{model, standaard, modellen}`, de gedeelde instelling, het bijschrift bij de standaardkeuze (Claude of Codex) en de geconfigureerde keuzelijst. `model` kan nog een eerder opgeslagen onbeschikbaar model zijn. Uitgeschakeld: 403. |
+| `PUT /api/instellingen/vraagmodel` | apparaat | `{model}` → `{model, standaard, modellen}`. Accepteert alleen `standaard` en de extra keuzes uit `LEZER_VRAAG_MODELLEN` (subset van `astra,fable,opus,sol`), anders 400. De server legt de keuze vast bij het aanmaken van elke nieuwe vraagtaak. Uitgeschakeld: 403. |
+| `GET /api/instellingen/opzoekmodel` | apparaat | `{model, standaard, modellen}` voor opzoeken (LZ-62); `standaard` is de naam van `LEZER_OPZOEK_MODEL`. Uitgeschakeld: 403. |
+| `PUT /api/instellingen/opzoekmodel` | apparaat | `{model}` → `{model, standaard, modellen}`. Accepteert `standaard` en de extra keuzes uit `LEZER_OPZOEK_MODELLEN` (subset van `haiku,sonnet`), anders 400. Geldt vanaf de volgende opzoekactie, op alle apparaten. Uitgeschakeld: 403. |
+| `POST /api/opzoeken` | apparaat | wat een selectie hier betekent (LZ-62), zie onder de tabel. `{boek, sectie, selectie, voor?, na?}` → `{tekst}`. Uitgeschakeld: 403. Opgeslagen model onbeschikbaar: 403 `model_onbeschikbaar`. |
 | `POST /api/vraagtaken/:id/opnieuw` | apparaat | een mislukte vraag opnieuw starten (LZ-6); `:id` is de vraag (`vraag_id` van de `fout`). `fout` → `wachtend`, en de `fout`-berichten van die vraag krijgen een tombstone. `wachtend` of `bezig`: niets verandert (200). `klaar`: 409 `verouderd` met `details.huidig {id, status}`. Onbekend of de annotatie weg: 404. Uitgeschakeld: 403. → `{vraagtaak: {id, status}}` |
 | `GET /api/live` | apparaat | SSE (LZ-8): `wijziging {seq}` na elke schrijfactie, `open {boek, annotatie?, cfi?}`, elke 25 s een commentaarregel als hartslag ([agent-tools](agent-tools.md) § Live bediening) |
 | `POST /api/live/open` | apparaat, agent | `{boek, annotatie?, cfi?, apparaat?}` → `{apparaat: {id, naam}}` (LZ-8). `apparaat` is een naam (hoofdletters maken niet uit) of id; zonder: het apparaat met de nieuwste verbinding. Bij `annotatie` vult de server `cfi` in; een annotatie uit een ander boek is 404. Geen lezer open: 409 `geen_lezer_open` |
@@ -105,7 +105,7 @@ JSON in en uit, behalve upload (`application/epub+zip`) en het EPUB-bestand zelf
 | --- | --- |
 | 400 | `ongeldig` (schema; `details.velden`) |
 | 401 | `niet_ingelogd` |
-| 403 | `niet_toegestaan` (houder mag dit niet, ook taak buiten zijn boek of draad) |
+| 403 | `niet_toegestaan` (houder mag dit niet, ook taak buiten zijn boek of draad), `model_onbeschikbaar` (opzoeken met een niet meer aangeboden opgeslagen model) |
 | 404 | `niet_gevonden` |
 | 409 | `verouderd` (`details.huidig` = de rij op de server; zonder details bij een inhoudtaak die te laat is), `geen_lezer_open` (`POST /api/live/open` zonder open lezer op dat apparaat; het bericht noemt waar hij wel open staat) |
 | 413 | `te_groot` (upload > 100 MB, uitgepakt > 500 MB, > 10.000 bestanden in het EPUB, één tekstdocument (hoofdstuk, OPF, nav, NCX) uitgepakt > 16 MB, alle hoofdstukken samen uitgepakt > 64 MB, een item groter dan de zip opgeeft, tekst te lang; `details.max_bytes` of `details.max_items`) |

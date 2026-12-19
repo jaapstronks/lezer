@@ -1,13 +1,29 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { isAbsolute } from 'node:path';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { isAbsolute, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { codexArgumenten, codexOmgeving } from '../src/lib/server/vraag/codex.ts';
+import {
+  codexArgumenten,
+  codexOmgeving,
+  gecontroleerdeCodex,
+} from '../src/lib/server/vraag/codex.ts';
 import { TAAK_TOOLS } from '../src/lib/tools.ts';
 
 test('Codex uses only the task MCP and reads the private prompt on stdin', () => {
   const args = codexArgumenten('gpt-6.2-sol', { node: '/bin/node', cli: '/a b/cli.ts' });
   assert.equal(args[0], 'exec');
+  assert.ok(args.includes('skills.include_instructions=false'));
+  assert.ok(args.includes('project_doc_max_bytes=0'));
   assert.equal(args.at(-1), '-');
   assert.equal(args[args.indexOf('--model') + 1], 'gpt-6.2-sol');
   assert.equal(args[args.indexOf('--sandbox') + 1], 'read-only');
@@ -57,18 +73,46 @@ test('Codex loads the bundled model metadata with shell and collaborative tool m
   }
 });
 
-test('Codex gets the existing login location and only the task credentials', () => {
+test('Codex gets an isolated home and the original credential and writer-lock targets', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'lezer-codex-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const thuis = join(root, 'home');
+  const map = join(root, 'taak');
+  mkdirSync(join(thuis, '.codex'), { recursive: true });
+  mkdirSync(map);
+  for (const bestand of ['auth.json', 'auth.lock', 'AGENTS.md'])
+    writeFileSync(join(thuis, '.codex', bestand), bestand);
   const env = {
     PATH: '/bin',
-    HOME: '/home/lezer',
+    HOME: thuis,
     OPENAI_API_KEY: 'niet doorgeven',
     LEZER_PAIR_TOKEN: 'niet doorgeven',
   };
   const mcp = { LEZER_URL: 'http://127.0.0.1:8803', LEZER_TOKEN: 'taak', LEZER_AGENT: 'vraag' };
-  assert.deepEqual(codexOmgeving(env, '/run/lezer/taak', mcp), {
+  const codexHome = join(map, '.codex');
+  assert.deepEqual(codexOmgeving(env, map, mcp), {
     PATH: '/bin',
-    HOME: '/run/lezer/taak',
-    CODEX_HOME: '/home/lezer/.codex',
+    HOME: map,
+    CODEX_HOME: codexHome,
     ...mcp,
   });
+  assert.deepEqual(readdirSync(codexHome).sort(), ['auth.json', 'auth.lock']);
+  for (const bestand of ['auth.json', 'auth.lock'])
+    assert.equal(readlinkSync(join(codexHome, bestand)), join(thuis, '.codex', bestand));
+  const nieuw = join(thuis, '.codex', 'nieuw');
+  writeFileSync(nieuw, 'rotated');
+  renameSync(nieuw, join(thuis, '.codex', 'auth.json'));
+  assert.equal(readFileSync(join(codexHome, 'auth.json'), 'utf8'), 'rotated');
+});
+
+test('Codex rejects a CLI version before sending a question', async (t) => {
+  const map = mkdtempSync(join(tmpdir(), 'lezer-codex-version-'));
+  t.after(() => rmSync(map, { recursive: true, force: true }));
+  const codex = join(map, 'codex');
+  const o = { codex, env: { PATH: process.env.PATH!, HOME: map }, nadoodMs: 300 };
+  for (const versie of ['0.172.0', '0.180.0', '0.179.0']) {
+    writeFileSync(codex, `#!/bin/sh\nprintf 'codex-cli ${versie}\\n'\n`, { mode: 0o700 });
+    const bin = await gecontroleerdeCodex(o, map);
+    assert.equal(bin === null, versie !== '0.179.0');
+  }
 });

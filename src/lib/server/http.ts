@@ -9,6 +9,7 @@ export type FoutCode =
   | 'ongeldig'
   | 'niet_ingelogd'
   | 'niet_toegestaan'
+  | 'model_onbeschikbaar'
   | 'niet_gevonden'
   | 'verouderd'
   | 'geen_lezer_open'
@@ -28,6 +29,7 @@ const STATUS: Record<FoutCode, number> = {
   ongeldig: 400,
   niet_ingelogd: 401,
   niet_toegestaan: 403,
+  model_onbeschikbaar: 403,
   niet_gevonden: 404,
   verouderd: 409,
   geen_lezer_open: 409,

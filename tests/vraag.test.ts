@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
+import { vergeetConfig } from '../src/lib/server/config.ts';
 import { db } from '../src/lib/server/db.ts';
 import { importeer } from '../src/lib/server/import.ts';
 import { herstel, omgevingVan, pakVolgende, sluit, taak } from '../src/lib/server/vraag/taken.ts';
@@ -112,6 +113,7 @@ function opties(extra: Partial<WerkerOpties> = {}): WerkerOpties {
     claude: resolve('tests/helpers/nep-claude.mjs'),
     codex: 'codex',
     model: 'opus',
+    vraagKeuzes: ['standaard', 'astra', 'fable', 'opus', 'sol'],
     inhoudModel: 'opus',
     node: process.execPath,
     cli: resolve('src/cli.ts'),
@@ -181,11 +183,17 @@ test('only paired devices can read and change the default question model', async
   assert.deepEqual(await (await verzoek(pad, { headers: alsApparaat() })).json(), {
     model: 'standaard',
     standaard: 'Opus',
+    modellen: ['standaard', 'astra', 'fable', 'opus', 'sol'],
   });
-  assert.deepEqual(await (await via('sol')).json(), { model: 'sol', standaard: 'Opus' });
+  assert.deepEqual(await (await via('sol')).json(), {
+    model: 'sol',
+    standaard: 'Opus',
+    modellen: ['standaard', 'astra', 'fable', 'opus', 'sol'],
+  });
   assert.deepEqual(await (await via('standaard')).json(), {
     model: 'standaard',
     standaard: 'Opus',
+    modellen: ['standaard', 'astra', 'fable', 'opus', 'sol'],
   });
 });
 
@@ -456,6 +464,65 @@ test('model choice dispatches each queued question to the selected CLI and model
       assert.equal(args[args.indexOf('--model') + 1], model === 'standaard' ? 'sonnet' : model);
     }
   }
+});
+
+test('Codex-only default dispatches to Codex and a removed model stays saved but never runs', async (t) => {
+  const oud = {
+    LEZER_VRAAG_MODEL: process.env.LEZER_VRAAG_MODEL,
+    LEZER_VRAAG_MODELLEN: process.env.LEZER_VRAAG_MODELLEN,
+  };
+  t.after(() => {
+    for (const [key, waarde] of Object.entries(oud)) {
+      if (waarde === undefined) delete process.env[key];
+      else process.env[key] = waarde;
+    }
+    db().prepare("UPDATE vraaginstelling SET model = 'standaard' WHERE id = 1").run();
+    vergeetConfig();
+  });
+  const pad = '/api/instellingen/vraagmodel';
+  const zet = (model: string) =>
+    verzoek(pad, {
+      methode: 'PUT',
+      headers: { ...alsApparaat(), ...json },
+      body: JSON.stringify({ model }),
+    });
+  assert.equal((await zet('fable')).status, 200);
+  const oudModel = await vraagBij('geval van grenzen', 'Bewaarde keuze');
+  process.env.LEZER_VRAAG_MODEL = 'sol';
+  process.env.LEZER_VRAAG_MODELLEN = 'astra,sol';
+  vergeetConfig();
+  assert.deepEqual(await (await verzoek(pad, { headers: alsApparaat() })).json(), {
+    model: 'fable',
+    standaard: 'Sol',
+    modellen: ['standaard', 'astra', 'sol'],
+  });
+  assert.equal((await zet('fable')).status, 400);
+  assert.equal((await zet('standaard')).status, 200);
+  const antwoord = await plaats(oudModel.annotatie, { soort: 'vraag', tekst: 'Codex standaard' });
+  assert.equal(antwoord.status, 201);
+  const vraag = {
+    annotatie: oudModel.annotatie,
+    vraag: (await antwoord.json()).bericht.id as string,
+  };
+  await metWerker(
+    opties({
+      codex: resolve('tests/helpers/nep-codex.mjs'),
+      claude: 'bestaat-niet',
+      model: 'sol',
+      vraagKeuzes: ['standaard', 'astra', 'sol'],
+      inhoudModel: '',
+      notify: null,
+    }),
+    async () => {},
+  );
+  assert.equal(taak(oudModel.vraag)?.model, 'fable');
+  assert.equal(taak(oudModel.vraag)?.reden, 'model_onbeschikbaar');
+  assert.equal(taak(vraag.vraag)?.status, 'klaar');
+  assert.equal(
+    (await draad(vraag.annotatie)).find((b) => b.vraag_id === vraag.vraag && b.soort === 'antwoord')
+      ?.tekst,
+    'gpt-6.2-sol',
+  );
 });
 
 test('no answer, a crash, a missing binary: fout in the thread in plain words, and a push', async () => {

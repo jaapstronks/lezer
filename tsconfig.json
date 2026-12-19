@@ -11,7 +11,8 @@
     "tests",
     "tests-e2e",
     "vite.config.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "demo"
   ],
   "exclude": ["src/lib/vendor/**/*.js", "src/service-worker.ts"]
 }

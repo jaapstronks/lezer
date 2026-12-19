@@ -6,7 +6,7 @@
   // VoiceOver switch it too. Only the grip catches the drag: the list or thread below scrolls
   // as before. Hidden on a wide screen, where the panels are columns.
   import { gebruikTaal } from '../../i18n/context.ts';
-  import { teksten } from '../../i18n/taal.ts';
+  import { copyTeksten as teksten } from '../../i18n/taal.ts';
 
   const taal = gebruikTaal();
   const copy = $derived(teksten[taal.lees()].copy);

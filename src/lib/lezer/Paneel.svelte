@@ -19,7 +19,7 @@
   // heading drags the sheet to the full screen and back (LZ-53).
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { gebruikTaal } from '../../i18n/context.ts';
-  import { teksten } from '../../i18n/taal.ts';
+  import { copyTeksten as teksten } from '../../i18n/taal.ts';
   import { LezerFout, vraag } from '../api.ts';
   import { lopendeVragen } from '../draad.ts';
   import type { Bericht } from '../klant.ts';

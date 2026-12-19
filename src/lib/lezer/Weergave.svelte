@@ -13,7 +13,7 @@
     type Genre,
   } from '../plank.ts';
   import { gebruikTaal } from '../../i18n/context.ts';
-  import { teksten } from '../../i18n/taal.ts';
+  import { copyTeksten as teksten } from '../../i18n/taal.ts';
   import {
     GROOTTES,
     KLEURSTELLINGEN,

@@ -13,3 +13,4 @@ playwright-report/
 # The maintainer's planning: a private repository, linked in (docs/README.md).
 docs/plans
 .dash-docs/
+build-demo/

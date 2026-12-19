@@ -59,3 +59,7 @@ Vragen, opzoeken en automatische inhoud zijn afzonderlijk opt-in via `LEZER_VRAA
 - Geen native app in de eerste fasen (zie CLAUDE.md beslissing 4).
 - Geen PDF, MOBI of DRM-boeken. foliate-js kan meer formaten, maar de scope is EPUB tot er reden is.
 - Geen meerdere gebruikers. Eén server is één lezer; wie samen wil lezen, draait er twee.
+
+## Publieke demo (LZ-91)
+
+De publieke statische demo gebruikt dezelfde browserreader en renderer, in een aparte build met vaste EPUBs uit het publieke domein en vooraf geschreven annotaties. Eigen markeringen, bladwijzers, leesposities en leesinstellingen worden in de browser bewaard. De Node-dienst, de private API en de ingebouwde agent-workers vallen buiten de modulegraaf van de demo. Zie het [draaiboek](../../demo/README.md) voor de afzonderlijke build en publicatieroute.

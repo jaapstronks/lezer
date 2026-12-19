@@ -4,3 +4,4 @@ build
 package-lock.json
 AGENTS.md
 src/lib/vendor
+build-demo

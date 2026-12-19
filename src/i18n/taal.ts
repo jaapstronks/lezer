@@ -5,6 +5,8 @@ export type Taal = 'nl' | 'en';
 export const TAAL_COOKIE = 'lezer_taal';
 export const TAAL_OPSLAG = 'lezer.taal';
 export const teksten = { nl, en };
+// Client-only dictionaries do not pull server error and worker messages into the demo.
+export const copyTeksten = { nl: { copy: nl.copy }, en: { copy: en.copy } };
 
 export const isTaal = (waarde: unknown): waarde is Taal => waarde === 'nl' || waarde === 'en';
 

@@ -10,6 +10,10 @@ Lezer works as a web app on Mac, iPhone and iPad, with English and Dutch interfa
 
 **Status: a personal project in daily use, shared as it is.** Lezer is designed for one user per server on a private network. Issues and pull requests are welcome, with no guarantee of support.
 
+## Try the demo
+
+[Open the public Lezer demo](https://jaapstronks.github.io/lezer/). It contains two public-domain books and prewritten example annotations and conversations. You can read, search, highlight, bookmark and change the appearance. Changes stay in your browser and can be reset. The demo has no account, import, editing of notes or AI connection. See the [book editions and sources](demo/SOURCES.md).
+
 ## Run it locally
 
 Node 22.18 or newer. From a checkout of this repository, run the following commands. No AI account is needed.

@@ -36,7 +36,7 @@ The setup script creates `.env` with two distinct local tokens. Running it again
 
 Lezer is made for a private network such as Tailscale or WireGuard. It listens on loopback. Put a reverse proxy with TLS in front of it and keep access within your private network. Pair each reading device using the pairing token. Only import books you have the right to read.
 
-[`deploy/install.sh`](deploy/install.sh) installs a systemd user service on Linux, with a nightly backup over SSH ([`deploy/backup.sh`](deploy/backup.sh)). The settings are in [`.env.example`](.env.example). The installer enables the nightly backup timer; configure its destination in the environment file.
+[`deploy/install.sh`](deploy/install.sh) installs a systemd user service on Linux, with a nightly backup over SSH ([`deploy/backup.sh`](deploy/backup.sh)). On the first run, it creates `~/.config/lezer/env` and asks you to fill in the two required tokens before running the installer again. The settings are in [`.env.example`](.env.example). The installer enables the nightly backup timer; configure its destination in the environment file.
 
 ## Optional built-in AI
 

@@ -598,7 +598,7 @@ test('a restart in the middle: back to waiting once, then onderbroken; a deleted
   assert.deepEqual([taak(weg.vraag)!.status, taak(weg.vraag)!.reden], ['fout', 'verwijderd']);
   assert.equal(verslagVan('Wordt dit nog beantwoord?'), undefined, 'no agent was started');
   // No push for the deleted mark. Its link is looked for, not a line count: notify runs
-  // detached, so a push from an earlier step can still land while this test runs (CI, PR #28).
+  // detached, so a push from an earlier step can still land while this test runs.
   await new Promise((r) => setTimeout(r, 200));
   const pad = join(thuis, 'notify.jsonl');
   const alle = existsSync(pad) ? readFileSync(pad, 'utf8') : '';

@@ -1,5 +1,5 @@
 // Numbered migrations, applied in order; PRAGMA user_version holds the last one applied
-// (docs/reference/datamodel.md). A migration that throws data away is flagship-review.
+// (docs/reference/datamodel.md). Migrations that can lose data require special review.
 import type { DatabaseSync } from 'node:sqlite';
 
 export const MIGRATIES: readonly string[] = [

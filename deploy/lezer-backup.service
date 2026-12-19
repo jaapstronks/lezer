@@ -5,5 +5,6 @@ Description=lezer: SQLite-snapshot en nieuwe boeken naar de back-upmachine
 [Service]
 Type=oneshot
 EnvironmentFile=%h/.config/lezer/env
-ExecStart=%h/src/lezer/deploy/backup.sh
+WorkingDirectory=%h/src/lezer
+ExecStart=/bin/bash deploy/backup.sh
 UMask=0077

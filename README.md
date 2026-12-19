@@ -44,7 +44,7 @@ Reading, highlights, notes, search, manual contents and sync work without a mode
 
 | Setting | Feature | Data sent |
 | --- | --- | --- |
-| `LEZER_VRAAG_MODEL` | Questions at highlights | Book and section metadata, the question, thread, note, quote and surrounding text, plus passages retrieved by the agent. Anthropic via Claude CLI, or OpenAI via Codex if Astra or Sol is selected in Settings. |
+| `LEZER_VRAAG_MODEL` | Questions at highlights | Book and section metadata, the question, thread, note, quote and surrounding text. Also sent are any passages and other highlights the agent retrieves from the same book, including the highlights’ notes, questions, answers, comments and links. Anthropic via Claude CLI, or OpenAI via Codex if Astra or Sol is selected in Settings. |
 | `LEZER_OPZOEK_MODEL` | Look up a selection (leave disabled for now) | Book and section metadata, selected text and nearby context, to Anthropic via Claude CLI. |
 | `LEZER_INHOUD_MODEL` | Automatic contents on import when contents are unusable | Book metadata and the passages needed to locate headings, to Anthropic via Claude CLI. |
 

@@ -16,6 +16,8 @@
   const taal = $derived(gekozen ?? data.taal);
   const taalContext: TaalContext = {
     lees: () => taal,
+    // The server-rendered language can still change when the stored preference is read on mount.
+    gereed: () => gekozen !== undefined,
     kies: (keuze) => {
       gekozen = keuze;
       bewaarTaal(keuze);

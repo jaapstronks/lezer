@@ -132,7 +132,10 @@
     margin: 0;
   }
   h3 {
+    margin-block: 1rem 0.25rem;
     font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
   }
   article {
     padding-block: 1rem;

@@ -223,7 +223,7 @@ test('deep nesting stops at MAX_DIEPTE and stays text', () => {
 });
 
 test('emphasis inside emphasis stops at MAX_DIEPTE too, and keeps its text', () => {
-  // Found in the review of PR #21: 1,000 levels overflowed the stack of the renderer in WebKit.
+  // 1,000 levels overflowed the stack of the renderer in WebKit.
   const hoogte = (inhoud: Inline[]): number =>
     Math.max(0, ...inhoud.map((k) => ('inhoud' in k ? 1 + hoogte(k.inhoud) : 0)));
   const inhoudVan = (b: Blok | undefined) => (b as { inhoud: Inline[] }).inhoud;

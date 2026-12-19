@@ -100,7 +100,7 @@ Migratie 3 (LZ-5). Een ontkoppeld apparaat houdt zijn rijen, zodat "op iPhone wa
 
 Migratie 6 (LZ-26). Een plek in het boek zonder citaat, door de gebruiker gezet op de pagina die open staat (knop Bladwijzer onder het boek), zichtbaar in de tab Bladwijzers van het navigatiepaneel.
 
-**Besluit: een eigen soort, geen annotatie zonder citaat.** Een annotatie heeft `citaat_exact NOT NULL`, en dat losmaken betekent de tabel herbouwen (rijen herschrijven, dus `flagship-review`); een eigen tabel is alleen toevoegen. Een bladwijzer heeft ook niets van een annotatie nodig: geen kleur, noot of draad, en een agent kan hem niet verankeren (hij adresseert tekst, geen posities). Zo blijven `annotaties`, de vraagflow en de MCP-tool `markeer` ongewijzigd. Agents lezen bladwijzers (`GET /api/boeken/:id/bladwijzers`, CLI en MCP `bladwijzers`) en zetten ze niet.
+**Besluit: een eigen soort, geen annotatie zonder citaat.** Een annotatie heeft `citaat_exact NOT NULL`, en dat losmaken betekent de tabel herbouwen (rijen herschrijven, met risico op dataverlies); een eigen tabel is alleen toevoegen. Een bladwijzer heeft ook niets van een annotatie nodig: geen kleur, noot of draad, en een agent kan hem niet verankeren (hij adresseert tekst, geen posities). Zo blijven `annotaties`, de vraagflow en de MCP-tool `markeer` ongewijzigd. Agents lezen bladwijzers (`GET /api/boeken/:id/bladwijzers`, CLI en MCP `bladwijzers`) en zetten ze niet.
 
 | kolom | type |  |
 | --- | --- | --- |

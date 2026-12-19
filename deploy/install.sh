@@ -48,6 +48,8 @@ HOST=127.0.0.1
 PORT=8803
 ORIGIN=$ORIGIN
 LEZER_DATA=$data_dir
+LEZER_AGENT_TOKEN=
+LEZER_PAIR_TOKEN=
 # Above the 100 MB EPUB upload limit, so the API answers an oversize in its own error shape.
 BODY_SIZE_LIMIT=101M
 NODE_BIN=$node_bin
@@ -58,6 +60,20 @@ else
   grep -q '^BODY_SIZE_LIMIT=' "$env_file" || echo "BODY_SIZE_LIMIT=101M" >> "$env_file"
   echo "bestaand: $env_file (NODE_BIN bijgewerkt, BODY_SIZE_LIMIT aangevuld als die ontbrak)"
 fi
+
+# Check the file itself, without sourcing it or exporting its secrets to the build.
+"$node_bin" - "$env_file" <<'JS'
+const { readFileSync } = require('node:fs');
+const { parseEnv } = require('node:util');
+const path = process.argv[2];
+const env = parseEnv(readFileSync(path, 'utf8'));
+const missing = ['LEZER_AGENT_TOKEN', 'LEZER_PAIR_TOKEN'].filter(name => !env[name]?.trim());
+if (missing.length) {
+  console.error(`install.sh: missing ${missing.join(' and ')} in ${path}`);
+  console.error('Set each missing token (generate a different one with openssl rand -base64 32) and rerun deploy/install.sh.');
+  process.exitCode = 1;
+}
+JS
 
 (cd "$repo" && npm ci --no-audit --no-fund && npm run build)
 

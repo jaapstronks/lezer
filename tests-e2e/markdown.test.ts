@@ -86,7 +86,7 @@ test('an agent answer as Markdown, its HTML as text', async ({ page, request }) 
   expect(geladen).toEqual([]);
 });
 
-// Review of PR #21: emphasis nested 1,000 levels deep overflowed the renderer's stack in WebKit
+// Emphasis nested 1,000 levels deep overflowed the renderer's stack in WebKit
 // and took the reader down with it. The parser now stops at MAX_DIEPTE; the panel must open.
 test('a message with thousands of nested emphasis levels still opens', async ({
   page,

@@ -26,7 +26,13 @@ ssh_nas=(ssh -o BatchMode=yes -o ConnectTimeout=20)
 if [ -n "${LEZER_BACKUP_KEY:-}" ]; then
   ssh_nas+=(-i "$LEZER_BACKUP_KEY" -o IdentitiesOnly=yes -o IdentityAgent=none)
 fi
-trap '"${LEZER_NOTIFY_BIN:-$HOME/bin/claude-notify}" "lezer: backup faalde" "journalctl --user -u lezer-backup" Basso >/dev/null 2>&1 || true' ERR
+notify_bin="${LEZER_NOTIFY_BIN-$HOME/bin/claude-notify}"
+notify_failure() {
+  if [ -n "$notify_bin" ]; then
+    "$notify_bin" "lezer: backup faalde" "journalctl --user -u lezer-backup" Basso >/dev/null 2>&1 || true
+  fi
+}
+trap notify_failure ERR
 
 install -d -m 700 "$backup_dir"
 snapshot="$(mktemp "$backup_dir/lezer-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX.sqlite")"
@@ -35,6 +41,9 @@ snapshot="$(mktemp "$backup_dir/lezer-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX.sqlite
 rm -- "$snapshot"
 "$node_bin" "$repo_dir/deploy/snapshot.ts" "$data/lezer.sqlite" "$snapshot"
 name="$(basename -- "$snapshot")"
+
+# Local retention applies even when the external backup is absent or fails.
+find "$backup_dir" -type f -name 'lezer-*.sqlite' -mtime +6 -delete
 
 if [ -z "$nas" ] || [ -z "$nas_dir" ]; then
   echo "lezer-backup: $name staat alleen lokaal; LEZER_BACKUP_SSH en LEZER_BACKUP_DIR ontbreken" >&2
@@ -48,7 +57,7 @@ fi
 local_hash="$(sha256sum "$snapshot" | cut -d ' ' -f 1)"
 remote_hash="$("${ssh_nas[@]}" "$nas" "sha256sum '$nas_dir/$name'" | cut -d ' ' -f 1)"
 # `[ ]`, not `[[ ]]`: bash before 4.1 does not stop on a failed `[[ ]]` under set -e, and this
-# line is what keeps retention from running after a bad copy.
+# line is what keeps remote retention from running after a bad copy.
 [ "$local_hash" = "$remote_hash" ]
 
 nieuw=0
@@ -67,7 +76,6 @@ if [ -d "$data/boeken" ]; then
   done
 fi
 
-find "$backup_dir" -name 'lezer-*.sqlite' -mtime +6 -delete
 # A .part is an interrupted transfer; the current run renamed its own already, so anything
 # older than a day is abandoned.
 "${ssh_nas[@]}" "$nas" "find '$nas_dir' -type f \\( \\( -name 'lezer-*.sqlite' -mtime +29 \\) -o \\( -name '*.part' -mtime +0 \\) \\) -delete"

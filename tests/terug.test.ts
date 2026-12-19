@@ -29,7 +29,7 @@ test('anything that could leave the origin, or loop, is refused', () => {
     'https://elders.test/',
     '//elders.test/x',
     '/\\elders.test',
-    // Dot segments that the URL parser folds into a path starting with `//` (review PR #9).
+    // Dot segments that the URL parser folds into a path starting with `//`.
     '/.//elders.test',
     '/..//elders.test/koppel?x=1',
     '/%2e//elders.test',

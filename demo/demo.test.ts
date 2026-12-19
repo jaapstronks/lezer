@@ -40,6 +40,26 @@ async function openInhoud(page: Page) {
   await page.getByRole('button', { name: 'Contents', exact: true }).click();
 }
 
+async function checkSampleHeadings(page: Page, taal: string) {
+  const headings = page.locator('.paneel article h3');
+  await expect(headings).toHaveText(taal === 'en' ? ['Note', 'Thread'] : ['Noot', 'Draad']);
+  for (const heading of await headings.all()) {
+    const { above, below, weight, textWeight } = await heading.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const previous = el.previousElementSibling!;
+      return {
+        above: rect.top - previous.getBoundingClientRect().bottom,
+        below: el.nextElementSibling!.getBoundingClientRect().top - rect.bottom,
+        weight: Number(getComputedStyle(el).fontWeight),
+        textWeight: Number(getComputedStyle(previous).fontWeight),
+      };
+    });
+    expect(weight).toBeGreaterThan(textWeight);
+    expect(above).toBeGreaterThan(below);
+    expect(below).toBeGreaterThan(0);
+  }
+}
+
 test('isolated static artifact', async () => {
   const root = resolve(import.meta.dirname, '../build-demo');
   expect(readdirSync(root).sort()).toEqual(['assets', 'books', 'index.html', 'licenses']);
@@ -98,6 +118,7 @@ test('both example books, direct links, search, personal highlight, bookmark, po
   await expect(page.getByText('How does curiosity function in this scene?')).toBeVisible({
     timeout: 15_000,
   });
+  await checkSampleHeadings(page, 'en');
   await page.screenshot({ path: test.info().outputPath('sample.png') });
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await toonBalken(page);
@@ -238,6 +259,7 @@ for (const taal of ['en', 'nl']) {
     await expect(page.locator('.paneel')).toBeVisible({ timeout: 15_000 });
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     await controleerActies(page, '.paneel');
+    await checkSampleHeadings(page, taal);
     await page.screenshot({ path: info.outputPath('sample-320-200.png') });
     await page
       .locator('.paneel')

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -12,8 +12,10 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 
@@ -37,7 +39,7 @@ function temporaryHome(t: TestContext) {
 }
 
 test(
-  'installer requests the missing tokens before building or starting units',
+  'installer validates tokens and configuration before building or starting units',
   { skip: process.platform !== 'linux' },
   (t) => {
     const { home, log, env, command } = temporaryHome(t);
@@ -67,12 +69,95 @@ test(
     assert.ok(!existsSync(log));
 
     appendFileSync(settings, `LEZER_PAIR_TOKEN=${'b'.repeat(32)}\n`);
+    const valid = readFileSync(settings, 'utf8');
+    for (const [invalid, message] of [
+      [`LEZER_PAIR_TOKEN=${agent}`, /must differ/],
+      ['LEZER_PAIR_TOKEN=short', /at least 32 characters/],
+      ['PORT=0', /PORT must be an integer/],
+      ['ORIGIN=https://lezer.example/path', /ORIGIN must be an HTTPS origin/],
+      ['HOST=0.0.0.0', /HOST must be 127/],
+      ['LEZER_DATA=.data', /LEZER_DATA must be an absolute/],
+      [`LEZER_DATA="${resolve('.data')}"`, /LEZER_DATA must be outside the checkout/],
+      ['LEZER_VRAAG_MODEL=invalid', /must name an explicit Claude model/],
+    ] as const) {
+      writeFileSync(settings, `${valid}\n${invalid}\n`);
+      const rejected = install();
+      assert.equal(rejected.status, 1, rejected.stderr);
+      assert.match(rejected.stderr, message);
+      assert.ok(!rejected.stderr.includes(agent));
+      assert.ok(!existsSync(log));
+    }
+    writeFileSync(settings, valid);
+    // The configuration is checked before invoking npm or touching the running service.
+    command('systemctl', 'echo systemctl >> "$CALL_LOG"; exit 1');
     const third = install();
-    assert.equal(third.status, 0, third.stderr);
-    assert.match(readFileSync(log, 'utf8'), /^npm\nnpm\nsystemctl\n/m);
-    assert.ok(existsSync(join(home, '.config/systemd/user/lezer.service')));
+    assert.equal(third.status, 1, third.stderr);
+    assert.match(third.stderr, /systemd user manager is unavailable/);
+    assert.equal(readFileSync(log, 'utf8').trim(), 'systemctl');
+    assert.equal(readFileSync(settings, 'utf8'), valid);
+    assert.ok(!existsSync(join(home, '.config/systemd/user/lezer.service')));
   },
 );
+
+test(
+  'installer refuses a port held by another service even when its health endpoint answers',
+  { skip: process.platform !== 'linux' },
+  async (t) => {
+    const { home, log, env, command } = temporaryHome(t);
+    const listener = createServer((_request, response) => {
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ ok: true }));
+    });
+    listener.listen(0, '127.0.0.1');
+    await once(listener, 'listening');
+    t.after(() => listener.close());
+    const address = listener.address();
+    assert(address && typeof address !== 'string');
+    const settings = join(home, '.config/lezer');
+    mkdirSync(settings, { recursive: true });
+    writeFileSync(
+      join(settings, 'env'),
+      [
+        `PORT=${address.port}`,
+        `ORIGIN=http://127.0.0.1:${address.port}`,
+        `LEZER_DATA=${join(home, 'data')}`,
+        `LEZER_AGENT_TOKEN=${'a'.repeat(32)}`,
+        `LEZER_PAIR_TOKEN=${'b'.repeat(32)}`,
+      ].join('\n'),
+    );
+    command('npm', 'exit 0');
+    command('systemctl', 'echo "$*" >> "$CALL_LOG"');
+    const child = spawn('bash', ['deploy/install.sh'], { env });
+    let output = '';
+    child.stdout.on('data', (data) => (output += String(data)));
+    child.stderr.on('data', (data) => (output += String(data)));
+    const [status] = await once(child, 'close');
+    assert.equal(status, 1, output);
+    assert.match(output, /Cannot listen/);
+    assert.doesNotMatch(output, /Lezer is healthy/);
+    assert.match(readFileSync(log, 'utf8'), /--user stop lezer.service/);
+    assert.doesNotMatch(readFileSync(log, 'utf8'), /--user start lezer.service/);
+  },
+);
+
+test('installer health check retries until the exact liveness response arrives', async (t) => {
+  let requests = 0;
+  const server = createServer((request, response) => {
+    assert.equal(request.url, '/health');
+    requests++;
+    response.writeHead(requests === 1 ? 503 : 200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ ok: requests > 2 }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const child = spawn(process.execPath, ['deploy/check-health.ts', String(address.port)]);
+  const [status] = await once(child, 'exit');
+  assert.equal(status, 0);
+  assert.equal(requests, 3);
+});
 
 for (const notification of ['unset', 'empty', 'custom'] as const) {
   test(`backup without a destination keeps seven days of snapshots and handles ${notification} notify`, (t) => {

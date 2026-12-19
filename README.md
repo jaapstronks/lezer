@@ -36,7 +36,15 @@ The setup script creates `.env` with two distinct local tokens. Running it again
 
 Lezer is made for a private network such as Tailscale or WireGuard. It listens on loopback. Put a reverse proxy with TLS in front of it and keep access within your private network. Pair each reading device using the pairing token. Only import books you have the right to read.
 
-[`deploy/install.sh`](deploy/install.sh) installs a systemd user service on Linux, with a nightly backup over SSH ([`deploy/backup.sh`](deploy/backup.sh)). On the first run, it creates `~/.config/lezer/env` and asks you to fill in the two required tokens before running the installer again. The settings are in [`.env.example`](.env.example). The installer enables the nightly backup timer; configure its destination in the environment file.
+Follow the [administration guide](docs/administration.md) to install or update the Linux systemd user service, set up private HTTPS, choose a backup policy and restore from a backup. The installer creates a private environment file on its first run and asks you to fill in two distinct tokens. It checks the running service's loopback `/health` before reporting success.
+
+### Install with an agent
+
+Copy this instruction into a trusted coding agent on the machine where you want to run Lezer:
+
+```text
+Install Lezer from https://github.com/jaapstronks/lezer using its README and docs/administration.md. Ask me whether this is a local trial or a persistent Linux server, and for the private HTTPS origin if needed. Keep credentials and library data private and outside git. Verify /health on the configured address, help me pair a device, import the synthetic sample EPUB, save a highlight and confirm that it survives a restart. Choose and test a backup policy with me (including restoring into a fresh directory). Leave built-in AI disabled unless I opt in. Report the working address, configuration location, backup status and any step that still needs my attention.
+```
 
 ## Optional built-in AI
 

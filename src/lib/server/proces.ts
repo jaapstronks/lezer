@@ -3,9 +3,9 @@
 // keep the environment small, use a private directory and stop their child the same way: the
 // prompt on stdin, a hard time limit, then SIGTERM and after a grace period SIGKILL.
 import { spawn } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { accessSync, constants, mkdirSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 
 type Omgeving = Record<string, string | undefined>;
 
@@ -120,4 +120,28 @@ export function draai(d: Draai): Promise<Afloop> {
     kind.stdin.on('error', () => {});
     kind.stdin.end(d.invoer);
   });
+}
+
+/** Resolve the executable and identify the checked file, even when PATH contains an updater symlink. */
+export function uitvoerbaar(bin: string, path: string): { pad: string; identiteit: string } | null {
+  const kandidaten = isAbsolute(bin)
+    ? [bin]
+    : path
+        .split(delimiter)
+        .filter(isAbsolute)
+        .map((map) => join(map, bin));
+  for (const kandidaat of kandidaten) {
+    try {
+      const pad = realpathSync(kandidaat);
+      accessSync(pad, constants.X_OK);
+      const bestand = statSync(pad, { bigint: true });
+      if (bestand.isFile()) {
+        const { dev, ino, size, ctimeNs, mtimeNs } = bestand;
+        return { pad, identiteit: [pad, dev, ino, size, ctimeNs, mtimeNs].join('\0') };
+      }
+    } catch {
+      // Continue exec's PATH search.
+    }
+  }
+  return null;
 }

@@ -16,7 +16,7 @@ import { GRENZEN } from '../../grenzen.ts';
 import { annotatieLink } from '../../links.ts';
 import { INHOUDTAAK_TOOLS, TAAK_TOOLS } from '../../tools.ts';
 import { INHOUDTAAK_NAAM, TAAK_NAAM } from '../auth.ts';
-import { leesModellen } from '../config.ts';
+import { isCodexmodel, leesModellen } from '../config.ts';
 import { gecontroleerdeClaude } from '../claude-controle.ts';
 import { CLAUDE_SETTINGS, claudeInvoer } from '../claude-invoer.ts';
 import { maakInhoudprompt } from '../inhoudtaak/prompt.ts';
@@ -29,7 +29,7 @@ import {
   type InhoudReden,
 } from '../inhoudtaak/taken.ts';
 import { claudeBin, draai, inMap, procesOmgeving, runtimeMap, type Afloop } from '../proces.ts';
-import { codexArgumenten, codexOmgeving } from './codex.ts';
+import { codexArgumenten, codexOmgeving, gecontroleerdeCodex } from './codex.ts';
 import { maakPrompt } from './prompt.ts';
 import { herstel, pakVolgende, sluit, vraagcontext, type Reden, type Taak } from './taken.ts';
 import { hangAanBel } from './wekker.ts';
@@ -40,6 +40,7 @@ export interface WerkerOpties {
   codex: string;
   /** Empty means that questions are disabled. */
   model: string;
+  vraagKeuzes: ReturnType<typeof leesModellen>['vraagKeuzes'];
   /** Independent model for automatic contents; empty disables it. */
   inhoudModel: string;
   /** Node and lezer's CLI, for the MCP server the agent starts. */
@@ -76,6 +77,7 @@ export function optiesUitOmgeving(
     claude: claudeBin(env),
     codex: env.LEZER_CODEX_BIN || 'codex',
     model: modellen.vraag,
+    vraagKeuzes: modellen.vraagKeuzes,
     inhoudModel: modellen.inhoud,
     node: process.execPath,
     cli: resolve(env.LEZER_CLI || 'src/cli.ts'),
@@ -143,7 +145,8 @@ export function controleerVraagClaude(
   model = o.model,
   soort: Soort = 'vraag',
 ): Promise<string | null> {
-  if (!(soort === 'vraag' ? o.model : o.inhoudModel) || !model) return Promise.resolve(null);
+  if (!(soort === 'vraag' ? o.model : o.inhoudModel) || !model || isCodexmodel(model))
+    return Promise.resolve(null);
   return gecontroleerdeClaude(o, {
     functie: soort,
     model,
@@ -193,7 +196,8 @@ async function voerUit(o: WerkerOpties, taak: Taak, token: string): Promise<void
     return;
   }
   const begin = Date.now();
-  const codex = taak.model === 'astra' || taak.model === 'sol';
+  const model = taak.model === 'standaard' ? o.model : taak.model;
+  const codex = isCodexmodel(model);
   let prompt: string;
   let titel = '';
   try {
@@ -207,6 +211,10 @@ async function voerUit(o: WerkerOpties, taak: Taak, token: string): Promise<void
     meld(o, taak, titel, sluit(taak.id, 'start_mislukt'));
     return;
   }
+  if (!o.vraagKeuzes.includes(taak.model)) {
+    meld(o, taak, titel, sluit(taak.id, 'model_onbeschikbaar'));
+    return;
+  }
   const map = join(o.map, taak.id);
   let reden: Reden = 'geen_antwoord';
   let afloop: Afloop | null = null;
@@ -214,11 +222,12 @@ async function voerUit(o: WerkerOpties, taak: Taak, token: string): Promise<void
     afloop = await inMap(map, async () => {
       const { tijdMs, nadoodMs } = o;
       if (codex) {
-        const args = codexArgumenten(`gpt-6.2-${taak.model}`, o);
+        const bin = await gecontroleerdeCodex(o, map);
+        if (!bin) return null;
+        const args = codexArgumenten(`gpt-6.2-${model}`, o);
         const env = codexOmgeving(o.env, map, taakOmgeving(o, 'vraag', token));
-        return draai({ bin: o.codex, args, env, map, invoer: prompt, tijdMs, nadoodMs });
+        return draai({ bin, args, env, map, invoer: prompt, tijdMs, nadoodMs });
       }
-      const model = taak.model === 'standaard' ? o.model : taak.model;
       return draaiClaude(o, { soort: 'vraag', map, model, token, prompt, tijdMs });
     });
     if (afloop?.verlopen) reden = 'timeout';

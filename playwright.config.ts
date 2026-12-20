@@ -6,10 +6,13 @@ import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { E2E } from './tests-e2e/omgeving.ts';
 
+const ai = process.env.LEZER_E2E_AI;
+const beperkt = ai === 'claude' || ai === 'codex';
+
 export default defineConfig({
   testDir: 'tests-e2e',
-  testMatch: process.env.LEZER_E2E_AI === 'uit' ? 'zonder-ai.test.ts' : '*.test.ts',
-  testIgnore: process.env.LEZER_E2E_AI === 'uit' ? [] : ['zonder-ai.test.ts'],
+  testMatch: ai === 'uit' ? 'zonder-ai.test.ts' : beperkt ? 'modelconfig.test.ts' : '*.test.ts',
+  testIgnore: ai === 'uit' ? [] : ['zonder-ai.test.ts'],
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
@@ -39,9 +42,12 @@ export default defineConfig({
       // own, and sends no push.
       LEZER_CLAUDE_BIN: resolve('tests/helpers/nep-claude.mjs'),
       LEZER_CODEX_BIN: resolve('tests/helpers/nep-codex.mjs'),
-      LEZER_VRAAG_MODEL: process.env.LEZER_E2E_AI === 'uit' ? '' : 'opus',
-      LEZER_OPZOEK_MODEL: process.env.LEZER_E2E_AI === 'uit' ? '' : 'sonnet',
-      LEZER_INHOUD_MODEL: process.env.LEZER_E2E_AI === 'uit' ? '' : 'opus',
+      LEZER_VRAAG_MODEL: ai === 'uit' ? '' : ai === 'codex' ? 'sol' : 'opus',
+      LEZER_VRAAG_MODELLEN:
+        ai === 'codex' ? 'astra,sol' : ai === 'claude' ? 'fable,opus' : 'astra,fable,opus,sol',
+      LEZER_OPZOEK_MODEL: ai === 'uit' || ai === 'codex' ? '' : 'sonnet',
+      LEZER_OPZOEK_MODELLEN: 'haiku,sonnet',
+      LEZER_INHOUD_MODEL: ai === 'uit' || ai === 'codex' ? '' : 'opus',
       LEZER_NOTIFY_BIN: '',
       LEZER_DASH_HOST: 'dash.example:8788',
       HOME: resolve(E2E.thuis),

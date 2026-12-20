@@ -11,6 +11,7 @@
   interface Instelling {
     model: M;
     standaard: string;
+    modellen: readonly M[];
   }
 
   let {
@@ -18,7 +19,6 @@
     pad,
     titel,
     uitleg,
-    modellen,
     namen,
     instelling: begin,
   }: {
@@ -28,7 +28,6 @@
     pad: string;
     titel: string;
     uitleg: string;
-    modellen: readonly M[];
     namen: Record<M, string>;
     instelling: Instelling | null;
   } = $props();
@@ -63,8 +62,13 @@
     <fieldset disabled={bezig} aria-describedby="{id}-uitleg">
       <legend>{titel}</legend>
       <p class="subtle" id="{id}-uitleg">{uitleg}</p>
+      {#if !instelling.modellen.includes(instelling.model)}
+        <p role="alert" class="melding melding-fout">
+          {copy.instellingen.modelOnbeschikbaar(namen[instelling.model])}
+        </p>
+      {/if}
       <div class="modellen">
-        {#each modellen as model (model)}
+        {#each instelling.modellen as model (model)}
           <label class="optie">
             <input
               type="radio"

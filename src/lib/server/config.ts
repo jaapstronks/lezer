@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { isAbsolute, resolve } from 'node:path';
 import type { AiBeschikbaarheid } from '../ai.ts';
 import { GRENZEN } from '../grenzen.ts';
+import { OPZOEKMODELLEN, type Opzoekmodel } from '../opzoekmodel.ts';
+import { VRAAGMODELLEN, type Vraagmodel } from '../vraagmodel.ts';
 
 export interface Config {
   /** Absolute path of LEZER_DATA: lezer.sqlite and boeken/. */
@@ -19,21 +21,59 @@ export interface Modelconfig {
   vraag: string;
   opzoeken: string;
   inhoud: string;
+  vraagKeuzes: Vraagmodel[];
+  opzoekKeuzes: Opzoekmodel[];
 }
 
 /** An empty value disables the function, even when a model preference is stored in SQLite. */
 export function leesModellen(env: Record<string, string | undefined> = process.env): Modelconfig {
-  const model = (sleutel: string): string => {
+  const model = (sleutel: string, codex = false): string => {
     const waarde = env[sleutel]?.trim() ?? '';
-    if (waarde && !/^(?:opus|sonnet|haiku|fable|claude-[a-zA-Z0-9][a-zA-Z0-9._-]*)$/.test(waarde))
-      throw new Error(`${sleutel} must name an explicit Claude model`);
+    if (
+      waarde &&
+      !/^(?:opus|sonnet|haiku|fable|claude-[a-zA-Z0-9][a-zA-Z0-9._-]*)$/.test(waarde) &&
+      !(codex && isCodexmodel(waarde))
+    )
+      throw new Error(
+        `${sleutel} must name an explicit ${codex ? 'Claude or supported Codex' : 'Claude'} model`,
+      );
     return waarde;
   };
-  return {
-    vraag: model('LEZER_VRAAG_MODEL'),
-    opzoeken: model('LEZER_OPZOEK_MODEL'),
-    inhoud: model('LEZER_INHOUD_MODEL'),
+  const keuzes = <M extends string>(
+    sleutel: string,
+    standaard: string,
+    opties: readonly M[],
+  ): M[] => {
+    const namen =
+      env[sleutel]
+        ?.split(',')
+        .map((naam) => naam.trim())
+        .filter(Boolean) ?? [];
+    if (namen.some((naam) => naam === 'standaard' || !opties.some((optie) => optie === naam)))
+      throw new Error(`${sleutel} must list supported model choices`);
+    return standaard
+      ? opties.filter((optie) => optie === 'standaard' || namen.includes(optie))
+      : [];
   };
+  const vraag = model('LEZER_VRAAG_MODEL', true);
+  const opzoeken = model('LEZER_OPZOEK_MODEL');
+  return {
+    vraag,
+    opzoeken,
+    inhoud: model('LEZER_INHOUD_MODEL'),
+    vraagKeuzes: keuzes('LEZER_VRAAG_MODELLEN', vraag, VRAAGMODELLEN),
+    opzoekKeuzes: keuzes('LEZER_OPZOEK_MODELLEN', opzoeken, OPZOEKMODELLEN),
+  };
+}
+
+export function isCodexmodel(model: string): boolean {
+  return model === 'astra' || model === 'sol';
+}
+
+export function modelnaam(model: string): string {
+  return ['astra', 'sol', 'opus', 'fable', 'sonnet', 'haiku'].includes(model)
+    ? model[0]!.toUpperCase() + model.slice(1)
+    : model;
 }
 
 /** Only flags go to the reader; provider configuration stays on the server. */

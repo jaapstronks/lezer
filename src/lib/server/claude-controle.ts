@@ -1,8 +1,7 @@
 // Check Claude Code's effective tool list with a synthetic prompt before sending book text.
 import { randomUUID } from 'node:crypto';
-import { accessSync, constants, realpathSync, statSync } from 'node:fs';
-import { delimiter, isAbsolute, join } from 'node:path';
-import { draai, inMap } from './proces.ts';
+import { join } from 'node:path';
+import { draai, inMap, uitvoerbaar } from './proces.ts';
 
 interface ClaudeOpties {
   claude: string;
@@ -19,38 +18,10 @@ interface Proef {
   servers: readonly string[];
 }
 
-interface Uitvoerbaar {
-  pad: string;
-  identiteit: string;
-}
-
 const controles = new WeakMap<
   ClaudeOpties,
   Map<string, { versie: string; toegestaan: Promise<boolean> }>
 >();
-
-function uitvoerbaar(o: ClaudeOpties): Uitvoerbaar | null {
-  const kandidaten = isAbsolute(o.claude)
-    ? [o.claude]
-    : o.env.PATH.split(delimiter)
-        .filter(isAbsolute)
-        .map((map) => join(map, o.claude));
-  for (const kandidaat of kandidaten) {
-    try {
-      // Pin the target of an updater's symlink for the version check, probe and actual run.
-      const pad = realpathSync(kandidaat);
-      accessSync(pad, constants.X_OK);
-      const bestand = statSync(pad, { bigint: true });
-      if (bestand.isFile()) {
-        const { dev, ino, size, ctimeNs, mtimeNs } = bestand;
-        return { pad, identiteit: [pad, dev, ino, size, ctimeNs, mtimeNs].join('\0') };
-      }
-    } catch {
-      // Continue exec's PATH search.
-    }
-  }
-  return null;
-}
 
 export function streamArgumenten(args: string[]): string[] {
   const i = args.indexOf('--output-format');
@@ -106,7 +77,7 @@ function geweigerd(p: Proef, reden: string, versie?: string): null {
 
 /** A startup warm-up and every actual start share the init result for this binary and model. */
 export async function gecontroleerdeClaude(o: ClaudeOpties, p: Proef): Promise<string | null> {
-  const bin = uitvoerbaar(o);
+  const bin = uitvoerbaar(o.claude, o.env.PATH);
   if (!bin) return geweigerd(p, 'claude_ontbreekt');
   try {
     const einde = await inMap(join(o.map, `versie-${randomUUID()}`), (map) =>
@@ -136,7 +107,7 @@ export async function gecontroleerdeClaude(o: ClaudeOpties, p: Proef): Promise<s
       perModel.set(sleutel, controle);
     }
     if (!(await controle.toegestaan)) return null;
-    if (uitvoerbaar(o)?.identiteit !== bin.identiteit)
+    if (uitvoerbaar(o.claude, o.env.PATH)?.identiteit !== bin.identiteit)
       return geweigerd(p, 'claude_gewijzigd', versie);
     return bin.pad;
   } catch {

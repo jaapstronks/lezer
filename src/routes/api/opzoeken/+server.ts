@@ -47,6 +47,8 @@ export const POST = api(async ({ locals, request }) => {
   if (!sectie) throw new ApiFout('niet_gevonden', fouten.sectieNietGevonden(boek.secties));
   const o = zoekerOpties();
   const ingesteld = ingesteldOpzoekmodel();
+  if (!config().modellen.opzoekKeuzes.includes(ingesteld))
+    throw new ApiFout('model_onbeschikbaar', fouten.modelOnbeschikbaar);
   const uit = await zoekOp(o, {
     prompt: maakOpzoekprompt(
       {

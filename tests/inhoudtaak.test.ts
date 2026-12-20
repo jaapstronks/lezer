@@ -385,6 +385,7 @@ const opties = (extra: Partial<WerkerOpties> = {}): WerkerOpties => ({
   claude: resolve('tests/helpers/nep-claude.mjs'),
   codex: 'bestaat-niet',
   model: 'opus',
+  vraagKeuzes: ['standaard', 'astra', 'fable', 'opus', 'sol'],
   inhoudModel: 'opus',
   node: process.execPath,
   cli: resolve('src/cli.ts'),

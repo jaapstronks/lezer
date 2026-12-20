@@ -188,10 +188,18 @@ export interface Antwoord {
 }
 
 export function startOmgeving(
-  modellen: { vraag?: string; opzoeken?: string; inhoud?: string } = {
+  modellen: {
+    vraag?: string;
+    opzoeken?: string;
+    inhoud?: string;
+    vraagKeuzes?: string;
+    opzoekKeuzes?: string;
+  } = {
     vraag: 'opus',
     opzoeken: 'sonnet',
     inhoud: 'opus',
+    vraagKeuzes: 'astra,fable,opus,sol',
+    opzoekKeuzes: 'haiku,sonnet',
   },
 ): { data: string; stop: () => void } {
   const data = mkdtempSync(join(tmpdir(), 'lezer-test-'));
@@ -201,6 +209,8 @@ export function startOmgeving(
   process.env.LEZER_VRAAG_MODEL = modellen.vraag ?? '';
   process.env.LEZER_OPZOEK_MODEL = modellen.opzoeken ?? '';
   process.env.LEZER_INHOUD_MODEL = modellen.inhoud ?? '';
+  process.env.LEZER_VRAAG_MODELLEN = modellen.vraagKeuzes ?? '';
+  process.env.LEZER_OPZOEK_MODELLEN = modellen.opzoekKeuzes ?? '';
   vergeetConfig();
   sluitDb();
   vergeetKoppelpogingen();

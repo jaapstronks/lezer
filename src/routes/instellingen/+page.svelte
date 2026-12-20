@@ -8,8 +8,6 @@
   import { teksten } from '../../i18n/taal.ts';
   import Taalkeuze from '../../lib/Taalkeuze.svelte';
   import Modelkeuze from '../../lib/Modelkeuze.svelte';
-  import { OPZOEKMODELLEN } from '../../lib/opzoekmodel.ts';
-  import { VRAAGMODELLEN } from '../../lib/vraagmodel.ts';
 
   const taal = gebruikTaal();
   const copy = $derived(teksten[taal.lees()].copy);
@@ -63,7 +61,6 @@
           pad="/api/instellingen/vraagmodel"
           titel={copy.instellingen.vraagmodel}
           uitleg={copy.instellingen.uitleg}
-          modellen={VRAAGMODELLEN}
           namen={copy.instellingen.modellen}
           instelling={vraagmodel}
         />
@@ -74,7 +71,6 @@
           pad="/api/instellingen/opzoekmodel"
           titel={copy.instellingen.opzoekmodel}
           uitleg={copy.instellingen.opzoekUitleg}
-          modellen={OPZOEKMODELLEN}
           namen={copy.instellingen.opzoekmodellen}
           instelling={opzoekmodel}
         />

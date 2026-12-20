@@ -18,6 +18,7 @@ import {
 } from './hulp.ts';
 import { E2E } from './omgeving.ts';
 import { fouten } from '../src/i18n/nl.ts';
+import { teksten } from '../src/i18n/taal.ts';
 
 test.use({ viewport: { width: 320, height: 640 } });
 
@@ -173,23 +174,37 @@ test.describe('Lookup server error', () => {
   // The reader's service worker otherwise handles this request before Playwright can mock it.
   test.use({ serviceWorkers: 'block' });
 
-  test('UI-gate: the longest lookup error fits at 320 px with 200% text', async ({ page }) => {
-    const boek = await openBoek(page, boeken().gewoon, 'Het zijn is het zijn');
-    await groot(page);
-    await page.route('**/api/opzoeken', (route) =>
-      route.fulfill({
-        status: 429,
-        json: { fout: { code: 'even_wachten', bericht: fouten.evenWachten } },
-      }),
-    );
-    await selecteer(boek, 'zijnde');
-    await page.getByRole('button', { name: 'Opzoeken', exact: true }).click();
-    const kaart = page.locator('.markeerbalk .opzoek');
-    await expect(kaart).toHaveText(fouten.evenWachten);
-    await controleerKaart(kaart);
-    await controleerActies(page, '.markeerbalk');
-    await bewijs(page, 'foutmelding', 'lz-67-opzoekkaartje');
-  });
+  for (const [code, status, taal, bericht] of [
+    ['even_wachten', 429, 'nl', fouten.evenWachten],
+    ['model_onbeschikbaar', 403, 'nl', fouten.modelOnbeschikbaar],
+    ['model_onbeschikbaar', 403, 'en', teksten.en.fouten.modelOnbeschikbaar],
+  ] as const) {
+    test(`UI-gate: ${code} fits at 320 px with 200% text in ${taal}`, async ({ page }) => {
+      if (taal === 'en') {
+        await page.goto('/instellingen');
+        await page.locator('#taal').selectOption('en');
+        await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+      }
+      const boek = await openBoek(page, boeken().gewoon, 'Het zijn is het zijn');
+      await groot(page);
+      await page.route('**/api/opzoeken', (route) =>
+        route.fulfill({ status, json: { fout: { code, bericht } } }),
+      );
+      await selecteer(boek, 'zijnde');
+      await page
+        .getByRole('button', { name: teksten[taal].copy.lezer.opzoeken.knop, exact: true })
+        .click();
+      const kaart = page.locator('.markeerbalk .opzoek');
+      await expect(kaart).toHaveText(bericht);
+      await controleerKaart(kaart);
+      await controleerActies(page, '.markeerbalk');
+      await bewijs(
+        page,
+        code === 'even_wachten' ? 'foutmelding' : `opzoekmodel-onbeschikbaar-${taal}`,
+        code === 'even_wachten' ? 'lz-67-opzoekkaartje' : 'lz-93',
+      );
+    });
+  }
 });
 
 test('Opzoeken offline: the connection message, nothing in the queue; too long: a message', async ({

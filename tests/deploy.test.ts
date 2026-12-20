@@ -78,7 +78,7 @@ test(
       ['HOST=0.0.0.0', /HOST must be 127/],
       ['LEZER_DATA=.data', /LEZER_DATA must be an absolute/],
       [`LEZER_DATA="${resolve('.data')}"`, /LEZER_DATA must be outside the checkout/],
-      ['LEZER_VRAAG_MODEL=invalid', /must name an explicit Claude model/],
+      ['LEZER_VRAAG_MODEL=invalid', /must name an explicit Claude or supported Codex model/],
     ] as const) {
       writeFileSync(settings, `${valid}\n${invalid}\n`);
       const rejected = install();

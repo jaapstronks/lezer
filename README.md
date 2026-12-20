@@ -2,9 +2,9 @@
 
 Lezer is a self-hosted reader for DRM-free EPUB books. Build your library, read and highlight passages, write notes and pick up where you left off on another device. Your books, notes and reading positions sync through your own server. Books you have opened stay available offline, and highlights made offline sync when you reconnect.
 
-![The library with a synthetic sample book](docs/screenshots/library.png)
+![Reading Nietzsche's The Gay Science with a highlighted passage and an agent's answer in the adjacent thread](docs/screenshots/agent-question.png)
 
-![Reading a sample book with a highlighted passage and note](docs/screenshots/reader.png)
+An agent can answer questions about highlighted passages directly in the reader. The screenshot shows Nietzsche's _The Gay Science_ in [Thomas Common's public-domain translation](https://www.gutenberg.org/ebooks/52124).
 
 Lezer works as a web app on Mac, iPhone and iPad, with English and Dutch interfaces. The automated browser suite runs in WebKit using desktop Safari and iPhone 13 profiles. The initial renderer was also tested in desktop Chromium.
 
@@ -35,6 +35,10 @@ The setup script creates `.env` with two distinct local tokens. Running it again
 - Highlight passages with notes and threaded comments. Highlights use both a quote and a position in the EPUB, so they survive changes in font size and layout.
 - Choose fonts, text size, line spacing, margins and light, sepia or dark appearance on each device.
 - Open EPUB footnotes without leaving the page, and return to your original position after following an internal link.
+
+![The library with a synthetic sample book](docs/screenshots/library.png)
+
+![Reading a sample book with a highlighted passage and note](docs/screenshots/reader.png)
 
 ## Run it on a server
 

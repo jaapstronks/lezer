@@ -1,5 +1,5 @@
 // `lezer mcp`: the MCP server on stdio (docs/reference/agent-tools.md § MCP-tools). Same names
-// and arguments as the CLI, same HTTP client, so the API decides what is allowed. A task holder
+// and arguments as the CLI where shared, same HTTP client, so the API decides what is allowed. A task holder
 // (the agent of one question, LZ-6, or of one book's contents, LZ-72) gets only the tools it may
 // use, fixed on its book.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -13,6 +13,9 @@ import {
   bladwijzers,
   boek,
   boeken,
+  herstelBoek,
+  prullenbak,
+  verwijderBoek,
   KlantFout,
   lees,
   markeer,
@@ -127,6 +130,50 @@ export function maakServer(v: Verbinding, houder: Wie): McpServer {
         inputSchema: {},
       },
       veilig(async () => tekstBoeken(await boeken(v))),
+    );
+
+  if (mag.has('prullenbak'))
+    server.registerTool(
+      'prullenbak',
+      {
+        title: 'Prullenbak',
+        description: `Verwijderde boeken, nieuwste eerst. Gebruik het id bij herstel_boek. ${DATA}`,
+        inputSchema: {},
+        annotations: { readOnlyHint: true },
+      },
+      veilig(async () => {
+        const lijst = await prullenbak(v);
+        return lijst.length ? tekstBoeken(lijst) : 'De prullenbak is leeg.';
+      }),
+    );
+
+  if (mag.has('verwijder_boek'))
+    server.registerTool(
+      'verwijder_boek',
+      {
+        title: 'Boek naar de prullenbak',
+        description: `Verwijder één boek op alle apparaten op verzoek van de gebruiker. Het boek en de aantekeningen blijven bewaard. Terugzetten kan met herstel_boek. ${DATA}`,
+        inputSchema: { boek: z.string().uuid().describe('Exact boek-id uit boeken.') },
+        annotations: { destructiveHint: true },
+      },
+      veilig(async ({ boek }: { boek: string }) => {
+        const { verwijderd } = await verwijderBoek(v, boek);
+        return `Boek ${verwijderd} staat in de prullenbak.`;
+      }),
+    );
+
+  if (mag.has('herstel_boek'))
+    server.registerTool(
+      'herstel_boek',
+      {
+        title: 'Boek terugzetten',
+        description: `Zet één boek met alle aantekeningen uit de prullenbak terug op de plank. ${DATA}`,
+        inputSchema: { boek: z.string().uuid().describe('Exact boek-id uit prullenbak.') },
+      },
+      veilig(async ({ boek }: { boek: string }) => {
+        const { hersteld } = await herstelBoek(v, boek);
+        return `Boek ${hersteld} staat terug op de plank.`;
+      }),
     );
 
   if (mag.has('boek'))

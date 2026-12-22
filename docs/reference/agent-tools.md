@@ -32,11 +32,14 @@ Een agent adresseert tekst, nooit posities: hij leest secties als platte tekst e
 
 ## MCP-tools
 
-Namen en argumenten gelijk aan de CLI. De server vraagt bij start `GET /api/wie` en biedt een taak-houder alleen `boek`, `lees`, `zoek`, `annotaties` en `antwoord` aan, vastgezet op zijn boek, en een inhoudtaak-houder (LZ-72) alleen `boek`, `lees`, `zoek` en `zet_inhoud`.
+De drie prullenbaktools zijn alleen via MCP beschikbaar voor agents en vragen bij wijzigingen het exacte boek-id. De overige tools volgen de CLI. De server vraagt bij start `GET /api/wie` en biedt een taak-houder alleen `boek`, `lees`, `zoek`, `annotaties` en `antwoord` aan, vastgezet op zijn boek, en een inhoudtaak-houder (LZ-72) alleen `boek`, `lees`, `zoek` en `zet_inhoud`.
 
 | tool | argumenten | geeft |
 | --- | --- | --- |
-| `boeken` | - | lijst |
+| `boeken` | - | boeken op de plank |
+| `verwijder_boek` | `boek` (UUID uit `boeken`) | verplaatst één boek naar de prullenbak op alle apparaten |
+| `prullenbak` | - | verwijderde boeken met hun id, laatst verwijderd bovenaan |
+| `herstel_boek` | `boek` (UUID uit `prullenbak`) | zet één boek met leesposities, markeringen en bladwijzers terug |
 | `boek` | `boek` | metadata, inhoud, secties |
 | `lees` | `boek`, `sectie?`, `vanaf?`, `lengte?` | tekst plus kop met vervolg |
 | `zoek` | `tekst`, `boek?` | treffers |

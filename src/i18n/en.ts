@@ -40,6 +40,16 @@ export const copy: typeof nl = {
       geen: 'No books match these filters.',
       aantal: (zichtbaar, totaal) => `${zichtbaar} of ${totaal} books`,
     },
+    prullenbak: {
+      titel: 'Trash',
+      sluit: 'Close',
+      laden: 'Loading trash…',
+      leeg: 'Trash is empty.',
+      herstel: 'Restore',
+      voor: (titel) => `Restore ${titel}`,
+      gelukt: (titel) => `${titel} is back on the shelf.`,
+      offline: 'You need a connection to the server to use Trash.',
+    },
     verwijderen: {
       begin: 'Remove book',
       klaar: 'Done removing',
@@ -57,7 +67,7 @@ export const copy: typeof nl = {
           : 'There are no highlights or bookmarks.';
       },
       gevolg:
-        'The book will disappear from all your devices. If you add the same file later, it will return as it was.',
+        'The book will move to Trash on all your devices. You can restore it with your notes and reading position.',
       ja: 'Yes, remove',
       nee: 'No, keep it',
       bezig: 'Removing…',
@@ -334,6 +344,7 @@ export const fouten: typeof nlFouten = {
   verkeerdeOrigin:
     'Writing with the cookie is only allowed from the reader itself (incorrect Origin).',
   nietGevonden: 'Not found.',
+  nietInPrullenbak: 'This book is not in Trash.',
   boekNietGevonden: 'This book no longer exists. List the books and use the ID from that list.',
   sectieNietGevonden: (aantal) =>
     aantal === 0

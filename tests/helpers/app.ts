@@ -18,6 +18,16 @@ type Module = Record<string, Handler | undefined>;
 
 const ROUTES: { id: string; patroon: RegExp; laad: () => Promise<Module> }[] = [
   {
+    id: '/api/prullenbak',
+    patroon: /^\/api\/prullenbak$/,
+    laad: () => import('../../src/routes/api/prullenbak/+server.ts') as Promise<Module>,
+  },
+  {
+    id: '/api/boeken/[id]/herstel',
+    patroon: /^\/api\/boeken\/(?<id>[^/]+)\/herstel$/,
+    laad: () => import('../../src/routes/api/boeken/[id]/herstel/+server.ts') as Promise<Module>,
+  },
+  {
     id: '/api/boeken',
     patroon: /^\/api\/boeken$/,
     laad: () => import('../../src/routes/api/boeken/+server.ts') as Promise<Module>,

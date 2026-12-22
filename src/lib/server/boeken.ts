@@ -52,6 +52,15 @@ export function boekenLijst(): BoekKort[] {
     .all() as unknown as BoekKort[];
 }
 
+export function prullenbak(): BoekKort[] {
+  return db()
+    .prepare(
+      `SELECT id, titel, auteur, secties, bijgewerkt_op FROM boeken
+       WHERE verwijderd_op IS NOT NULL ORDER BY seq DESC`,
+    )
+    .all() as unknown as BoekKort[];
+}
+
 function boekRij(id: string): BoekRij | undefined {
   return db()
     .prepare(
@@ -115,6 +124,19 @@ export function verwijderBoek(id: string): void {
       volgendeSeq(d),
       id,
     );
+  });
+}
+
+/** Restore only a tombstone. A failed update rolls back the sync counter too. */
+export function herstelBoek(id: string): void {
+  transactie((d) => {
+    const { changes } = d
+      .prepare(
+        `UPDATE boeken SET verwijderd_op = NULL, bijgewerkt_op = ?, seq = ?
+       WHERE id = ? AND verwijderd_op IS NOT NULL`,
+      )
+      .run(nu(), volgendeSeq(d), id);
+    if (!changes) throw new ApiFout('niet_gevonden', fouten.nietInPrullenbak);
   });
 }
 

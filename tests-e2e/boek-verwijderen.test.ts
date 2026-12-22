@@ -8,7 +8,7 @@ import { maakEpub } from '../tests/helpers/epub.ts';
 import { bewijsPad, boeken, controleerActies, openBoek } from './hulp.ts';
 import { E2E } from './omgeving.ts';
 
-const agent = { Authorization: `Bearer ${E2E.agentToken}` };
+const agent = { 'Content-Type': 'application/json', Authorization: `Bearer ${E2E.agentToken}` };
 const LANG = 'De menselijke conditie, een collegeboek in vier edities: proef met';
 const WOORD = 'kwartelslag';
 const ZIN = `Een ${WOORD} is hier het woord om op te zoeken.`;
@@ -83,6 +83,12 @@ test('een boek verwijderen: de volledige titel, wat erin staat, annuleren en weg
     });
     expect(bladwijzer.status(), await bladwijzer.text()).toBe(201);
 
+    const positie = await request.put(`/api/boeken/${weg.id}/positie`, {
+      headers: { Origin: E2E.origin },
+      data: { cfi: annotatie.cfi, fractie: 0.37 },
+    });
+    expect(positie.status()).toBe(200);
+
     await ander.clearCookies();
     await ander.addCookies([
       {
@@ -121,9 +127,6 @@ test('een boek verwijderen: de volledige titel, wat erin staat, annuleren en weg
     }
     expect((await request.get(`/api/boeken/${weg.id}`, { headers: agent })).status()).toBe(200);
 
-    // An agent still may not.
-    expect((await request.delete(`/api/boeken/${weg.id}`, { headers: agent })).status()).toBe(403);
-
     await page.screenshot({ path: bewijsPad('lz-79-verwijderen', `${info.project.name}-plank`) });
     await knop.click();
     await expect(venster(page)).toContainText('1 markering en 1 bladwijzer');
@@ -155,12 +158,34 @@ test('een boek verwijderen: de volledige titel, wat erin staat, annuleren en weg
     await page.getByRole('button', { name: 'Klaar met verwijderen', exact: true }).click();
     await expect(page.locator('.plank li').getByRole('button')).toHaveCount(0);
 
-    // What the dialog promises: the same file brings the book back as it was.
-    expect(await weg.opnieuw()).toBe(weg.id);
+    const bak = page.getByRole('button', { name: 'Prullenbak' });
+    await bak.click();
+    const dialoog = page.getByRole('dialog', { name: 'Prullenbak' });
+    const herstel = dialoog.getByRole('button', {
+      name: `Zet terug: ${LANG} dia's ${info.project.name}`,
+    });
+    await expect(herstel).toBeVisible();
+    await expect(dialoog).not.toContainText(`${LANG} diaspeler ${info.project.name}`);
+    await page.screenshot({ path: bewijsPad('lz-97', `${info.project.name}-prullenbak`) });
+    await herstel.click();
+    await expect(bak).toBeFocused();
+    await expect(tegel(page, weg.id)).toBeVisible();
+    await expect(tegel(tweede, weg.id)).toBeVisible();
+    const pad = `/api/boeken/${weg.id}`;
+    expect((await (await request.get(pad + '/bladwijzers')).json()).bladwijzers).toHaveLength(1);
+    expect((await (await request.get(pad + '/posities')).json()).posities[0].fractie).toBe(0.37);
+    expect((await request.get(pad + '/bestand')).status()).toBe(200);
     const terug = await (
       await request.get(`/api/boeken/${weg.id}/annotaties`, { headers: agent })
     ).json();
     expect(terug.annotaties).toHaveLength(1);
+    expect(terug.annotaties[0].id).toBe(annotatie.id);
+
+    // Agent removal reaches an open library and the same file still restores the original id.
+    expect((await request.delete(pad, { headers: agent })).status()).toBe(200);
+    await expect(tegel(page, weg.id)).toHaveCount(0);
+    expect(await weg.opnieuw()).toBe(weg.id);
+    await expect(tegel(page, weg.id)).toBeVisible();
   } finally {
     await ander.close();
     await ruimOp(request, weg.id);
@@ -354,6 +379,30 @@ test.describe('smal', () => {
         await page.getByRole('button', { name: 'Meer', exact: true }).click();
         await expect(page.locator('.plank li').getByRole('button')).toHaveCount(0);
       }
+      expect((await request.delete(`/api/boeken/${id}`, { headers: agent })).status()).toBe(200);
+      await page.getByRole('button', { name: 'Meer', exact: true }).click();
+      const bak = page.getByRole('button', { name: 'Prullenbak' });
+      await bak.focus();
+      await page.keyboard.press('Enter');
+      const dialoog = page.getByRole('dialog', { name: 'Prullenbak' });
+      const herstel = dialoog.getByRole('button', {
+        name: `Zet terug: ${LANG} smalle dia's ${info.project.name}`,
+      });
+      await expect(herstel).toBeVisible();
+      await controleerActies(page, 'dialog');
+      await page.keyboard.press('Tab');
+      // Safari with limited keyboard navigation includes buttons with Option-Tab.
+      if (!(await herstel.evaluate((el) => document.activeElement === el))) {
+        await dialoog.getByRole('button', { name: 'Sluiten' }).focus();
+        await page.keyboard.press('Alt+Tab');
+      }
+      await expect(herstel).toBeFocused();
+      await expect(herstel).toHaveCSS('outline-style', 'solid');
+      await herstel.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: bewijsPad('lz-97', `${info.project.name}-320-200`) });
+      await page.keyboard.press('Enter');
+      await expect(tegel(page, id)).toBeVisible();
+      await expect(bak).toBeFocused();
     } finally {
       await ruimOp(request, id);
     }

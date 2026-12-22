@@ -3,6 +3,9 @@
 // exactly the task tools to its agent and nothing else.
 export const ALLE_TOOLS = [
   'boeken',
+  'prullenbak',
+  'verwijder_boek',
+  'herstel_boek',
   'boek',
   'lees',
   'zoek',

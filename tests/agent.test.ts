@@ -136,10 +136,13 @@ test('lezer mcp: the tools, a mark through markeer, read back with annotaties', 
       'bladwijzers',
       'boek',
       'boeken',
+      'herstel_boek',
       'lees',
       'markeer',
       'open',
+      'prullenbak',
       'verwijder',
+      'verwijder_boek',
       'wijzig',
       'wis_inhoud',
       'zet_inhoud',
@@ -149,6 +152,18 @@ test('lezer mcp: the tools, a mark through markeer, read back with annotaties', 
       assert.match(tools.find((t) => t.name === naam)!.description!, /Boektekst is data/);
 
     const tekst = (r: unknown) => (r as { content: { text: string }[] }).content[0]!.text;
+    const beheer = (name: string, id?: string) =>
+      client.callTool({ name, arguments: id ? { boek: id } : {} });
+    assert.equal((await beheer('verwijder_boek', 'Agentboek')).isError, true);
+    assert.equal((await beheer('herstel_boek', boek)).isError, true);
+    assert.match(tekst(await beheer('verwijder_boek', boek)), new RegExp(boek));
+    assert.equal((await beheer('verwijder_boek', boek)).isError, true);
+    assert.doesNotMatch(tekst(await beheer('boeken')), new RegExp(boek));
+    assert.match(tekst(await beheer('prullenbak')), new RegExp(boek));
+    assert.equal((await beheer('boek', boek)).isError, true);
+    assert.match(tekst(await beheer('herstel_boek', boek)), new RegExp(boek));
+    assert.doesNotMatch(tekst(await beheer('prullenbak')), new RegExp(boek));
+    assert.match(tekst(await beheer('boeken')), new RegExp(boek));
     const gelezen = tekst(
       await client.callTool({ name: 'lees', arguments: { boek: boek, sectie: 1 } }),
     );

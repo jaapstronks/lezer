@@ -7,9 +7,9 @@ export const GET = api(({ locals, params }) => {
   return json({ boek: boekVoorApi(vereisBoek(params.id!)) });
 });
 
-// A tombstone (docs/reference/datamodel.md § Sync); only a paired device may delete a book.
+// A tombstone (docs/reference/datamodel.md § Sync).
 export const DELETE = api(({ locals, params }) => {
-  vereis(locals, 'apparaat');
+  vereis(locals, 'apparaat', 'agent');
   verwijderBoek(params.id!);
   return json({ verwijderd: params.id });
 });

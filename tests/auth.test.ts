@@ -32,7 +32,9 @@ const ROUTES = () => [
   { methode: 'GET', pad: '/api/boeken', agent: true },
   { methode: 'POST', pad: '/api/boeken', agent: true },
   { methode: 'GET', pad: `/api/boeken/${boekId}`, agent: true },
-  { methode: 'DELETE', pad: `/api/boeken/${boekId}`, agent: false },
+  { methode: 'DELETE', pad: `/api/boeken/${GEEN}`, agent: true },
+  { methode: 'GET', pad: '/api/prullenbak', agent: true },
+  { methode: 'POST', pad: `/api/boeken/${boekId}/herstel`, agent: true },
   { methode: 'GET', pad: `/api/boeken/${boekId}/bestand`, agent: false },
   { methode: 'GET', pad: `/api/boeken/${boekId}/secties/1/tekst`, agent: true },
   { methode: 'GET', pad: '/api/zoek?q=dasein', agent: true },
@@ -118,7 +120,7 @@ test('wrong bearer tokens are 401: a guess, the pairing token, a malformed heade
   }
 });
 
-test('the agent may read and import, but not delete or download a book', async () => {
+test('the agent may manage the library but cannot download a book', async () => {
   for (const r of ROUTES()) {
     if (r.methode === 'POST') continue;
     const res = await verzoek(r.pad, { methode: r.methode, headers: alsAgent() });

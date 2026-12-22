@@ -34,7 +34,7 @@ Contract voor opslag en sync. Wie hiervan afwijkt, past eerst dit document aan i
 | `inhoud` | text | inhoudsopgave als JSON-boom `[{titel, sectie_idx, kinderen}]`, bij import uit nav of ncx gehaald en begrensd in aantal, diepte en titellengte (LZ-2: zo hoeft `GET /api/boeken/:id` het EPUB niet opnieuw te openen) |
 | `eigen_inhoud` | text null | migratie 11 (LZ-70): een eigen inhoudsopgave, gezet door een agent, apparaat of inhoudtaak (LZ-72), met per kop ook de `cfi`: `[{titel, sectie_idx, cfi, kinderen}]`. Gaat overal voor `inhoud`; leeg betekent dat die uit het EPUB geldt. `secties.titel` volgt de inhoudsopgave die geldt (een sectie die de eigen niet noemt, houdt de titel uit het EPUB). |
 | `geimporteerd_op`, `bijgewerkt_op` | text |  |
-| `verwijderd_op` | text null | tombstone |
+| `verwijderd_op` | text null | Tijdstip van verplaatsing naar de prullenbak. Herstel maakt dit veld weer leeg. Beide wijzigingen krijgen een nieuwe `seq`. Het EPUB-bestand, boek-id en alle bijbehorende rijen blijven behouden. |
 | `seq` | integer | zie Sync |
 
 ### `secties`

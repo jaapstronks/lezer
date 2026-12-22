@@ -40,6 +40,16 @@ export const copy = {
       geen: 'Geen boeken met deze filters.',
       aantal: (zichtbaar: number, totaal: number) => `${zichtbaar} van ${totaal} boeken`,
     },
+    prullenbak: {
+      titel: 'Prullenbak',
+      sluit: 'Sluiten',
+      laden: 'Prullenbak laden…',
+      leeg: 'De prullenbak is leeg.',
+      herstel: 'Zet terug',
+      voor: (titel: string) => `Zet terug: ${titel}`,
+      gelukt: (titel: string) => `${titel} staat weer op de plank.`,
+      offline: 'Voor de prullenbak heb je verbinding met de server nodig.',
+    },
     verwijderen: {
       begin: 'Boek verwijderen',
       klaar: 'Klaar met verwijderen',
@@ -57,7 +67,7 @@ export const copy = {
           : 'Er staan geen markeringen of bladwijzers in.';
       },
       gevolg:
-        'Het boek verdwijnt van al je apparaten. Voeg je hetzelfde bestand later weer toe, dan komt het terug zoals het was.',
+        'Het boek gaat op al je apparaten naar de prullenbak. Je kunt het met je aantekeningen en leespositie terugzetten.',
       ja: 'Ja, verwijder',
       nee: 'Nee, bewaar',
       bezig: 'Verwijderen…',
@@ -386,6 +396,7 @@ export const fouten = {
   nietToegestaan: 'Dit mag deze houder niet.',
   verkeerdeOrigin: 'Schrijven met de cookie mag alleen vanaf de lezer zelf (Origin klopt niet).',
   nietGevonden: 'Niet gevonden.',
+  nietInPrullenbak: 'Dit boek staat niet in de prullenbak.',
   boekNietGevonden:
     'Dit boek bestaat niet (meer). Vraag de lijst op met boeken en gebruik het id daaruit.',
   sectieNietGevonden: (aantal: number) =>

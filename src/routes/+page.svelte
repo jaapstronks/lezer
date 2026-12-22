@@ -14,6 +14,7 @@
   import { bijPlankWijziging } from '../lib/live.ts';
   import type { Plankboek } from '../lib/plank.ts';
 
+  import Prullenbak from '../lib/Prullenbak.svelte';
   import Boekenplank from '../lib/Boekenplank.svelte';
 
   const taal = gebruikTaal();
@@ -22,11 +23,14 @@
   let { data } = $props();
   let actueleBoeken = $state<Plankboek[]>();
   const boeken = $derived(actueleBoeken ?? data.boeken);
+  let prullenbak: Prullenbak | undefined;
   let plankNr = 0;
   async function verversPlank() {
     const nr = ++plankNr;
     const uit = await vraag<{ boeken: Plankboek[] }>('/api/plank');
-    if (nr === plankNr) actueleBoeken = uit.boeken;
+    if (nr !== plankNr) return;
+    actueleBoeken = uit.boeken;
+    void prullenbak?.ververs();
   }
   onMount(() => bijPlankWijziging(() => void verversPlank().catch(() => {})));
 
@@ -63,15 +67,18 @@
     offline?: boolean;
     fout?: string;
   } | null>(null);
-  const zoekgroepen = $derived(zoekuitslag?.treffers ? perBoek(zoekuitslag.treffers) : []);
+  // The agent may have moved a book to the trash since this search started.
+  const opPlank = $derived(new Set(boeken.map((b) => b.id)));
+  const treffersOpPlank = $derived(zoekuitslag?.treffers?.filter((t) => opPlank.has(t.boek_id)));
+  const zoekgroepen = $derived(perBoek(treffersOpPlank ?? []));
   const zoekstatus = $derived.by(() => {
     const u = zoekuitslag;
     if (!u || u.offline || u.fout) return '';
-    if (!u.treffers) return copy.bibliotheek.zoeken.bezig;
-    if (!u.treffers.length) return copy.bibliotheek.zoeken.geen(u.vraag);
-    const aantal = copy.bibliotheek.zoeken.aantal(u.treffers.length, zoekgroepen.length);
-    return afgekapt(u.treffers)
-      ? `${aantal}. ${copy.bibliotheek.zoeken.afgekapt(u.treffers.length)}`
+    if (!treffersOpPlank) return copy.bibliotheek.zoeken.bezig;
+    if (!treffersOpPlank.length) return copy.bibliotheek.zoeken.geen(u.vraag);
+    const aantal = copy.bibliotheek.zoeken.aantal(treffersOpPlank.length, zoekgroepen.length);
+    return afgekapt(treffersOpPlank)
+      ? `${aantal}. ${copy.bibliotheek.zoeken.afgekapt(treffersOpPlank.length)}`
       : aantal;
   });
 
@@ -107,13 +114,10 @@
     zoekuitslag = null;
   }
 
-  /** A book is gone (LZ-79): off the shelf and out of the hits on screen. */
-  async function naVerwijderen(boek: { id: string; titel: string }) {
-    status = copy.bibliotheek.verwijderen.gelukt(boek.titel);
+  async function naWijziging(bericht: string) {
+    status = bericht;
     importfouten = [];
     verversfout = false;
-    if (zoekuitslag?.treffers)
-      zoekuitslag.treffers = zoekuitslag.treffers.filter((t) => t.boek_id !== boek.id);
     try {
       await verversPlank();
     } catch {
@@ -203,6 +207,10 @@
           onchange={voegToe}
         />
       </label>
+      <Prullenbak
+        bind:this={prullenbak}
+        onhersteld={(titel) => naWijziging(copy.bibliotheek.prullenbak.gelukt(titel))}
+      />
       <a class="knop" href="/instellingen">{copy.instellingen.titel}</a>
       <a class="knop" href="/apparaten">{copy.bibliotheek.apparaten}</a>
     </div>
@@ -295,7 +303,13 @@
     {@render zoekresultaten()}
     <p class="subtle">{copy.bibliotheek.leeg}</p>
   {:else}
-    <Boekenplank {boeken} {zoekveld} {zoekresultaten} {meerOpen} onverwijderd={naVerwijderen} />
+    <Boekenplank
+      {boeken}
+      {zoekveld}
+      {zoekresultaten}
+      {meerOpen}
+      onverwijderd={(boek) => naWijziging(copy.bibliotheek.verwijderen.gelukt(boek.titel))}
+    />
   {/if}
 </main>
 
@@ -395,6 +409,7 @@
       flex-basis: 100%;
     }
     .beheer:not(.meerOpen, .leeg),
+    .beheer.leeg:not(.meerOpen) :global(button),
     .beheer.leeg:not(.meerOpen) a,
     .zoekveld:not(.zoekenOpen),
     .overal:not(.zoekenOpen) {

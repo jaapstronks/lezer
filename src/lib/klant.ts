@@ -145,6 +145,19 @@ export interface Treffer {
 export const boeken = async (v: Verbinding) =>
   ((await vraag(v, '/api/boeken')) as { boeken: BoekKort[] }).boeken;
 
+export const prullenbak = async (v: Verbinding) =>
+  ((await vraag(v, '/api/prullenbak')) as { boeken: BoekKort[] }).boeken;
+
+export const verwijderBoek = async (v: Verbinding, id: string) =>
+  (await vraag(v, `/api/boeken/${encodeURIComponent(id)}`, { method: 'DELETE' })) as {
+    verwijderd: string;
+  };
+
+export const herstelBoek = async (v: Verbinding, id: string) =>
+  (await vraag(v, `/api/boeken/${encodeURIComponent(id)}/herstel`, { method: 'POST' })) as {
+    hersteld: string;
+  };
+
 export const boek = async (v: Verbinding, id: string) =>
   ((await vraag(v, `/api/boeken/${encodeURIComponent(id)}`)) as { boek: Boek }).boek;
 

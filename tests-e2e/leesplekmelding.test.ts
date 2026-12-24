@@ -21,9 +21,10 @@ const regels = (n: number) =>
 const alsAgent = { Authorization: 'Bearer ' + E2E.agentToken };
 
 /** A book of its own, and the CFI the other device will be at: that of an agent's mark. */
-async function maakBoek(request: APIRequestContext, titel: string) {
+async function maakBoek(request: APIRequestContext, titel: string, nav?: string) {
   const epub = await maakEpub({
     titel,
+    nav,
     hoofdstukken: [
       {
         titel: 'Eerste hoofdstuk',
@@ -139,6 +140,25 @@ test('aanbod en weg terug zijn één melding, en elke knop beantwoordt hem', asy
   await melding.getByRole('button', { name: 'Ga daarheen' }).click();
   await expect(melding).toHaveCount(0);
   await expect.poll(() => inBeeld(page, VERDEROP)).toBe(true);
+});
+
+test('een mislukte sprong laat het aanbod staan', async ({ page, request }, info) => {
+  const nav =
+    '<li><a href="h1.xhtml">Eerste hoofdstuk</a></li>' +
+    '<li><a href="weg.xhtml">Ontbrekend hoofdstuk</a></li>';
+  const boek = await maakBoek(request, 'Leesplekproef mislukt ' + info.project.name, nav);
+  const knoppen = page.locator('.leesplek').getByRole('button');
+  await openBoek(page, boek.id, BEGIN);
+  await laatBewaren(page);
+  await leesOpTelefoon(request, boek, 0.9);
+  await expect(knoppen).toHaveText(['Ga daarheen', 'Blijf hier']);
+
+  await toonBalken(page);
+  await page.locator('.onder').getByRole('button').filter({ hasText: 'Inhoud' }).click();
+  await page.locator('.navigatie').getByRole('button', { name: 'Ontbrekend hoofdstuk' }).click();
+  await expect(page.getByText('Die plek is niet (meer) in dit boek te vinden.')).toBeVisible();
+  await expect(knoppen).toHaveText(['Ga daarheen', 'Blijf hier']);
+  expect(await inBeeld(page, BEGIN)).toBe(true);
 });
 
 test.describe('smal', () => {

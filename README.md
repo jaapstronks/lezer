@@ -54,6 +54,24 @@ Copy this instruction into a trusted coding agent on the machine where you want 
 Install Lezer from https://github.com/jaapstronks/lezer using its README and docs/administration.md. Ask me whether this is a local trial or a persistent Linux server, and for the private HTTPS origin if needed. Keep credentials and library data private and outside git. Verify /health on the configured address, help me pair a device, import the synthetic sample EPUB, save a highlight and confirm that it survives a restart. Choose and test a backup policy with me (including restoring into a fresh directory). Leave built-in AI disabled unless I opt in. Report the working address, configuration location, backup status and any step that still needs my attention.
 ```
 
+## Install it as an app
+
+On a Mac, iPhone or iPad, Safari can turn your Lezer server into an app with its own icon and window. Start from the address you use for reading, with the device connected to your private network.
+
+**Mac** (macOS Sonoma 14 or later)
+
+1. Open your Lezer address in Safari.
+2. Choose **File > Add to Dock**, keep the name `Lezer` and click **Add**.
+3. Open Lezer from the Dock or Spotlight. The app is saved in the Applications folder of your home folder. If another launcher such as Raycast does not find it yet, restart that launcher.
+
+**iPhone and iPad**
+
+1. Open your Lezer address in Safari.
+2. Tap **Share**, then **Add to Home Screen**. In some Safari layouts, Share is inside the page menu.
+3. If you see **Open as Web App**, turn it on. Tap **Add** and open Lezer from the Home Screen.
+
+If the app shows the pairing form, pair it there, even if Safari is already paired: the app can count as a separate device. Open a book once in the app while connected to make it available offline there. The app loads Lezer from your server, so there is no separate app to update.
+
 ## Optional built-in AI
 
 Reading, highlights, notes, search, manual contents and sync work without a model or provider account. All built-in AI features are off by default. To enable one, install and authenticate the relevant model CLI on the server and set its model in `.env` locally or in `~/.config/lezer/env` on a systemd installation, then restart Lezer. Each feature has its own setting and sends the following data to a provider.

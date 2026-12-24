@@ -781,6 +781,9 @@
     const vanaf = view.lastLocation?.cfi ?? null;
     const eerste = terugCfi === null;
     if (eerste && metTerug) terugCfi = vanaf;
+    // Going elsewhere answers the other device's offer; a jump that fails does not.
+    const eerderAfgewezen = afgewezen;
+    wijsAf();
     navigatie = false;
     let uit: Awaited<ReturnType<typeof gaNaar>>;
     try {
@@ -790,6 +793,7 @@
     }
     if (uit === 'niet') {
       if (eerste) terugCfi = null;
+      afgewezen = eerderAfgewezen;
       melding = copy.lezer.sprongNietGevonden;
     }
     await tick();
@@ -799,15 +803,11 @@
 
   async function gaTerug() {
     const cfi = terugCfi;
+    wijsAf();
     terugCfi = null;
     if (!view || !cfi) return;
     const nr = ++sprongNr;
     await springNaar(view, cfi, () => nr !== sprongNr).catch(() => {});
-    navigatieKnop?.focus();
-  }
-
-  function blijfNa() {
-    terugCfi = null;
     navigatieKnop?.focus();
   }
 
@@ -1291,16 +1291,24 @@
     };
   });
 
+  // The offer and the way back are one message (LZ-100), so each button answers all of it.
   // Staying here is a choice: store this place now, so the offer does not come back next time.
   function blijfHier() {
-    wijsAf();
-    onthoud(view?.lastLocation);
-    bewaar();
+    if (verder) {
+      wijsAf();
+      onthoud(view?.lastLocation);
+      bewaar();
+    }
+    if (terugCfi) {
+      terugCfi = null;
+      navigatieKnop?.focus();
+    }
   }
 
   async function gaVerder() {
     const doel = verder;
     wijsAf();
+    terugCfi = null;
     if (doel) await view?.goTo(doel.cfi);
   }
 </script>
@@ -1333,24 +1341,24 @@
     <p class="sync subtle" role="status">{syncTekst(sync, copy)}</p>
   {/if}
 
-  {#if verder}
-    <div class="melding verder" role="status">
-      <p>{copy.lezer.verder(verder.apparaat_naam, copy.procent(verder.fractie))}</p>
+  <!-- One message about the place (LZ-100): another device's offer and the way back share it. -->
+  {#if verder || terugCfi}
+    <div class="melding leesplek" class:verder class:terug={terugCfi} role="status">
+      <p>
+        {verder
+          ? copy.lezer.verder(verder.apparaat_naam, copy.procent(verder.fractie))
+          : copy.lezer.gesprongen}
+      </p>
       <div class="acties">
-        <button class="knop knop-primair" onclick={gaVerder}>{copy.lezer.gaDaarheen}</button>
+        {#if verder}
+          <button class="knop knop-primair" onclick={gaVerder}>{copy.lezer.gaDaarheen}</button>
+        {/if}
+        {#if terugCfi}
+          <button class="knop" class:knop-primair={!verder} bind:this={terugKnop} onclick={gaTerug}>
+            {copy.lezer.terugNaarPlek}
+          </button>
+        {/if}
         <button class="knop" onclick={blijfHier}>{copy.lezer.blijfHier}</button>
-      </div>
-    </div>
-  {/if}
-
-  {#if terugCfi}
-    <div class="melding terug" role="status">
-      <p>{copy.lezer.gesprongen}</p>
-      <div class="acties">
-        <button class="knop knop-primair" bind:this={terugKnop} onclick={gaTerug}>
-          {copy.lezer.terugNaarPlek}
-        </button>
-        <button class="knop" onclick={blijfNa}>{copy.lezer.blijfHier}</button>
       </div>
     </div>
   {/if}
@@ -1535,8 +1543,8 @@
     --paneel-hoogte: 55dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'boven' 'sync' 'verder' 'terug' 'boek' 'onder';
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'boven' 'sync' 'leesplek' 'boek' 'onder';
     block-size: 100dvh;
     box-sizing: border-box;
     overflow: hidden;
@@ -1547,11 +1555,8 @@
   .sync {
     grid-area: sync;
   }
-  .verder {
-    grid-area: verder;
-  }
-  .terug {
-    grid-area: terug;
+  .leesplek {
+    grid-area: leesplek;
   }
   .boekvlak {
     grid-area: boek;
@@ -1566,8 +1571,8 @@
      Same breakpoint as BREED in the script. */
   @media not (min-width: 60rem) {
     .lezer {
-      grid-template-rows: auto auto auto minmax(0, 1fr);
-      grid-template-areas: 'sync' 'verder' 'terug' 'boek';
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-areas: 'sync' 'leesplek' 'boek';
     }
     .boven,
     .onder {
@@ -1587,8 +1592,7 @@
     /* With the book squeezed small (320 px, 200% text, a message and the hit bar), a bar can
        stick out of the book's area: the rows with their own actions stay on top of it. */
     .sync,
-    .verder,
-    .terug {
+    .leesplek {
       z-index: 6;
     }
     .sync {
@@ -1681,13 +1685,16 @@
     padding: 0.25rem clamp(0.5rem, 3vw, 1.5rem);
     border-bottom: 1px solid var(--color-line);
   }
-  .verder,
-  .terug {
+  /* The text and its buttons on one line where they fit, otherwise the buttons below it. */
+  .leesplek {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
     margin: 0.5rem clamp(0.5rem, 3vw, 1.5rem);
   }
-  .verder p,
-  .terug p {
-    margin: 0 0 0.5rem;
+  .leesplek p {
+    margin: 0;
   }
   .boekvlak {
     position: relative;

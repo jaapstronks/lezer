@@ -24,6 +24,12 @@ export interface Paginator extends HTMLElement {
   getContents(): { doc: Document; index: number; overlayer?: Overlayer }[];
   /** CSS for every section, now and when one loads later (LZ-20: reading settings). */
   setStyles(styles: string | [string, string]): void;
+  /** The page in view within the section; 0 and pages - 1 are the empty ones around it. */
+  readonly page: number;
+  readonly pages: number;
+  /** How far the section has scrolled, and the size of one page, in px. */
+  readonly start: number;
+  readonly size: number;
 }
 
 export interface Annotatiewaarde {

@@ -44,6 +44,7 @@
   import { heeftInhoud, tekenMarkering } from './markering.ts';
   import { nootAlineas, type NootAlinea, type NootSoort } from './voetnoot.ts';
   import { opzoekInvoer, opzoekSleutel } from './opzoeken.ts';
+  import { maakVeegAf } from './veeg.ts';
   import Weergave from './Weergave.svelte';
   import Zoeken from './Zoeken.svelte';
   import { nieuweZoekstand, stap, vanafHier, verwerk, type Zoekstand } from './zoeken.ts';
@@ -315,6 +316,8 @@
       .some(({ doc }) => !(doc.getSelection()?.isCollapsed ?? true));
     if (kiest) e.stopPropagation();
   }
+  /** A finger that lets go: the page glides on to where it belongs (LZ-101). */
+  let opLos: ((e: Event) => void) | null = null;
 
   const opCfi = (cfi: string) => annotaties.filter((a) => a.cfi === cfi);
   const verf = (cfi: string) =>
@@ -1208,6 +1211,7 @@
           const { doc, index } = e.detail;
           doc.addEventListener('selectionchange', () => opSelectie(doc, index));
           doc.defaultView?.addEventListener('touchmove', opVeeg, { capture: true });
+          doc.defaultView?.addEventListener('touchend', (e) => opLos?.(e), { capture: true });
           doc.addEventListener('keydown', toets);
           doc.addEventListener('pointerdown', (e) => (muis = e.pointerType === 'mouse'));
           doc.addEventListener('click', (e) => opKlikInBoek(e, doc));
@@ -1225,6 +1229,7 @@
         await laadVoetnoten(v);
         // The page's margins, outside the section's frame; a handle can lie there.
         vlak!.addEventListener('touchmove', opVeeg, { capture: true });
+        vlak!.addEventListener('touchend', (e) => opLos?.(e), { capture: true });
         vlak!.append(v);
         await v.open(bestand);
         // Reading on, a page turn or a swipe, puts the bars away (LZ-39); a jump, a re-layout or
@@ -1233,6 +1238,10 @@
         v.renderer.addEventListener('relocate', (e) => {
           const reden = (e as CustomEvent<{ reason?: string }>).detail?.reason;
           if (verschoven && (reden === 'page' || reden === 'snap')) toonBalken(false);
+        });
+        opLos = maakVeegAf(v.renderer, {
+          rustig: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+          ingezoomd: () => (window.visualViewport?.scale ?? 1) !== 1,
         });
         boekInhoud = inhoud(v.book.toc);
         v.renderer.setAttribute('max-inline-size', '720px');

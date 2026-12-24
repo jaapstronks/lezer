@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The reading settings menu (LZ-20): letter, size, line height, margins and colour scheme.
+  // The reading settings menu (LZ-20): colour scheme, letter, size, line height and margins.
   // Every choice applies at once (the reader passes it to foliate) and is kept per device.
   // Choices are toggle buttons (aria-pressed), like the colours in Paneel.svelte, so every
   // group follows the ui-action-layout gate: whole buttons wrap, 44 × 44 px targets.
@@ -76,6 +76,22 @@
   <p class="subtle klein">{copy.weergave.uitleg}</p>
 
   <fieldset class="groep">
+    <legend>{copy.weergave.kleur}</legend>
+    <div class="acties">
+      {#each KLEURSTELLINGEN as kleur (kleur)}
+        <button
+          class="knop"
+          aria-pressed={instellingen.kleur === kleur}
+          onclick={() => zet({ kleur })}
+        >
+          <span class="staal staal-{kleur}"></span>
+          {copy.weergave.kleuren[kleur]}
+        </button>
+      {/each}
+    </div>
+  </fieldset>
+
+  <fieldset class="groep">
     <legend>{copy.weergave.letter}</legend>
     <div class="acties">
       {#each LETTERS as letter (letter)}
@@ -137,22 +153,6 @@
           onclick={() => zet({ marges: m })}
         >
           {copy.weergave.margeOpties[m]}
-        </button>
-      {/each}
-    </div>
-  </fieldset>
-
-  <fieldset class="groep">
-    <legend>{copy.weergave.kleur}</legend>
-    <div class="acties">
-      {#each KLEURSTELLINGEN as kleur (kleur)}
-        <button
-          class="knop"
-          aria-pressed={instellingen.kleur === kleur}
-          onclick={() => zet({ kleur })}
-        >
-          <span class="staal staal-{kleur}"></span>
-          {copy.weergave.kleuren[kleur]}
         </button>
       {/each}
     </div>

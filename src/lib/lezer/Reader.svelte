@@ -289,6 +289,32 @@
   // A DOM selection is not state: kept as is, outside Svelte's proxies.
   let selectie: { doc: Document; index: number; range: Range } | null = null;
   let verbergen: ReturnType<typeof setTimeout> | undefined;
+  // The selection bar lies in the page's bottom margin, where no text is (LZ-99). Grown past
+  // that margin (a lookup card, 200% text) it goes to the top if it would cover the selection
+  // and there is more room above: how much there is on either side of the selection.
+  let ruimte = $state<{ boven: number; onder: number } | null>(null);
+  let balkHoogte = $state(0);
+  const bovenaan = $derived(!!ruimte && balkHoogte > ruimte.onder && ruimte.boven > ruimte.onder);
+
+  function meetRuimte(doc: Document, range: Range) {
+    const frame = doc.defaultView?.frameElement?.getBoundingClientRect();
+    const v = vlak?.getBoundingClientRect();
+    if (!frame || !v) return null;
+    const r = range.getBoundingClientRect();
+    return { boven: frame.top + r.top - v.top, onder: v.bottom - (frame.top + r.bottom) };
+  }
+
+  /**
+   * While text is selected a moving finger extends the selection: foliate, which would drag the
+   * page along (LZ-99), does not get to see it. Capturing, so it runs before foliate's own
+   * listeners. The touchend does go through: it only puts the page straight.
+   */
+  function opVeeg(e: TouchEvent) {
+    const kiest = view?.renderer
+      .getContents()
+      .some(({ doc }) => !(doc.getSelection()?.isCollapsed ?? true));
+    if (kiest) e.stopPropagation();
+  }
 
   const opCfi = (cfi: string) => annotaties.filter((a) => a.cfi === cfi);
   const verf = (cfi: string) =>
@@ -493,6 +519,7 @@
       // Another selection: the card of the previous lookup goes (LZ-62).
       if (!selectie || !zelfdeRange(selectie.range, range)) vergeetOpzoeken();
       selectie = { doc, index, range };
+      ruimte = meetRuimte(doc, range);
       balk = true;
       melding = '';
     } else {
@@ -513,6 +540,7 @@
     clearTimeout(verbergen);
     balk = false;
     selectie = null;
+    ruimte = null;
     vergeetOpzoeken();
   }
 
@@ -1179,6 +1207,7 @@
         v.addEventListener('load', (e) => {
           const { doc, index } = e.detail;
           doc.addEventListener('selectionchange', () => opSelectie(doc, index));
+          doc.defaultView?.addEventListener('touchmove', opVeeg, { capture: true });
           doc.addEventListener('keydown', toets);
           doc.addEventListener('pointerdown', (e) => (muis = e.pointerType === 'mouse'));
           doc.addEventListener('click', (e) => opKlikInBoek(e, doc));
@@ -1194,6 +1223,8 @@
           if (url) window.open(url, '_blank', 'noopener,noreferrer');
         });
         await laadVoetnoten(v);
+        // The page's margins, outside the section's frame; a handle can lie there.
+        vlak!.addEventListener('touchmove', opVeeg, { capture: true });
         vlak!.append(v);
         await v.open(bestand);
         // Reading on, a page turn or a swipe, puts the bars away (LZ-39); a jump, a re-layout or
@@ -1363,6 +1394,9 @@
   {#if balk || melding}
     <div
       class="markeerbalk"
+      class:bovenaan
+      class:los={!balk}
+      bind:offsetHeight={balkHoogte}
       role="group"
       aria-label={copy.lezer.markeerbalk}
       onpointerdown={() => clearTimeout(verbergen)}
@@ -1405,8 +1439,8 @@
 
   <footer
     class="onder acties"
-    class:onbereikbaar={smal && toonTrefferbalk}
-    inert={smal && toonTrefferbalk}
+    class:onbereikbaar={smal && (toonTrefferbalk || balk)}
+    inert={smal && (toonTrefferbalk || balk)}
     bind:clientHeight={onderHoogte}
   >
     <!-- Vorige and Volgende only on a wide screen: on a phone a tap at the edge turns (LZ-39). -->
@@ -1692,26 +1726,53 @@
     inset: 40% 1rem auto;
     text-align: center;
   }
+  /* In the paginator's bottom margin, like the hit bar: one row of buttons covers no text
+     (LZ-99). MARGE_BREED holds it on a wide screen, the toolbars' reserved space on a phone. */
   .markeerbalk {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 4.5rem;
-    margin-inline: auto;
-    inline-size: fit-content;
+    grid-area: boek;
+    align-self: end;
+    justify-self: center;
     max-inline-size: calc(100% - 1rem);
     box-sizing: border-box;
-    padding: 0.5rem;
+    padding: 0.375rem;
     background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: 0.75rem;
     box-shadow: 0 4px 16px var(--color-schaduw);
     z-index: 10;
-    /* Scroll the whole bar if it exceeds the space above the footer. A second scroll area
+    /* Scroll the whole bar if it exceeds the book's area. A second scroll area
        inside the bar can clip even a short lookup message at large text sizes (LZ-67). */
     display: flex;
     flex-direction: column;
-    max-block-size: calc(100% - 5rem);
+    max-block-size: 100%;
     overflow-y: auto;
+  }
+  .markeerbalk.bovenaan {
+    align-self: start;
+  }
+  /* On a phone a band across the page in the footer's place; a message without a selection
+     stays above the footer, whose buttons are in use then. */
+  @media not (min-width: 60rem) {
+    .markeerbalk {
+      justify-self: stretch;
+      max-inline-size: none;
+      border-width: 1px 0 0;
+      border-radius: 0;
+    }
+    .markeerbalk.bovenaan {
+      border-width: 0 0 1px;
+    }
+    .markeerbalk.los {
+      margin-block-end: 4.5rem;
+      max-block-size: calc(100% - 4.5rem);
+    }
+    .markeerbalk .acties {
+      justify-content: center;
+      gap: 0.375rem;
+    }
+    .markeerbalk .knop {
+      padding-inline: 0.6rem;
+    }
   }
   .markeerbalk > * {
     flex: none;
@@ -1720,10 +1781,6 @@
     margin: 0 0 0.5rem;
   }
   @media (max-width: 20rem) {
-    .markeerbalk {
-      max-inline-size: calc(100% - 16px);
-      padding: 8px;
-    }
     .markeerbalk .acties {
       gap: 0.25rem;
     }

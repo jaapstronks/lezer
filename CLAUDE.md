@@ -18,6 +18,8 @@ Lees eerst `docs/reference/architecture.md`; de contracten staan in `docs/refere
 
 `npm ci`, `npm run dev` (127.0.0.1), `npm run verify` (format:check + test + check + build), daarna `npm run e2e` (Playwright in WebKit tegen de build: CSP, boobytrap, markeren, UI-gate; eenmalig `npx playwright install webkit`). De verify-workflow deployt niets. Op `main` slaat hij verify en e2e over als de push alleen docs raakt of de boom al groen was op een PR (`scripts/ci-omvang.ts`); de opmaakcontrole draait dan wel. Nieuwe logica krijgt gerichte tests in `tests/` (node:test, type stripping).
 
+Eén e2e-bestand draaien: `npx playwright test tests-e2e/lezer.test.ts`, met het pad erbij. Playwright vergelijkt een filter met het hele pad, dus `lezer` alleen draait in een checkout die `lezer` heet de hele suite. De tests delen één server en laten markeringen achter in het boek `gewoon`: toets een verband (de lijst is even lang als het aantal in de optie), geen vast aantal, want dat slaagt los en faalt in de volle run.
+
 ## Layout
 
 - `src/routes/`: pagina's en serverroutes; `/health` is open.
